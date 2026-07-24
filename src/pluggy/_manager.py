@@ -236,11 +236,10 @@ class PluginManager:
                     f"{plugin!r}.{attr_name} is not a hookable attribute"
                 )
                 method: _HookImplFunction[object] = found[1]
-                hookimpl = HookImpl(
+                hookimpl: HookImpl = hookimpl_config.create_hookimpl(
                     plugin,
                     plugin_name,
                     method,
-                    hookimpl_config,
                     is_staticmethod=isinstance(found[0], staticmethod),
                 )
                 hook_name = hookimpl_config.specname or attr_name
