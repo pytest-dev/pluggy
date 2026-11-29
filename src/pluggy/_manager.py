@@ -601,6 +601,7 @@ class PluginManager:
         which represents the result of the overall hook call.
         """
         oldcall = self._inner_hookexec
+        active = True
 
         def traced_hookexec(
             hook_name: str,
@@ -608,6 +609,8 @@ class PluginManager:
             caller_kwargs: Mapping[str, object],
             firstresult: bool,
         ) -> object | list[object]:
+            if not active:
+                return oldcall(hook_name, hook_impls, caller_kwargs, firstresult)
             before(hook_name, hook_impls, caller_kwargs)
             outcome = Result.from_call(
                 lambda: oldcall(hook_name, hook_impls, caller_kwargs, firstresult)
@@ -618,7 +621,10 @@ class PluginManager:
         self._inner_hookexec = traced_hookexec
 
         def undo() -> None:
-            self._inner_hookexec = oldcall
+            nonlocal active
+            active = False
+            if self._inner_hookexec is traced_hookexec:
+                self._inner_hookexec = oldcall
 
         return undo
 

@@ -120,6 +120,36 @@ def test_plugin_tracing(pm: PluginManager) -> None:
     ]
 
 
+def test_undo_monitoring_keeps_later_monitoring(pm: PluginManager) -> None:
+    class Api:
+        @hookspec
+        def hello(self, arg: object) -> None:
+            "api hook 1"
+
+    class Plugin:
+        @hookimpl
+        def hello(self, arg):
+            return arg
+
+    pm.add_hookspecs(Api)
+    pm.register(Plugin())
+    first: list[str] = []
+    second: list[str] = []
+    undo_first = pm.add_hookcall_monitoring(
+        lambda name, impls, kwargs: first.append(name),
+        lambda outcome, name, impls, kwargs: None,
+    )
+    undo_second = pm.add_hookcall_monitoring(
+        lambda name, impls, kwargs: second.append(name),
+        lambda outcome, name, impls, kwargs: None,
+    )
+    undo_first()
+    pm.hook.hello(arg=1)
+    assert first == []
+    assert second == ["hello"]
+    undo_second()
+
+
 def test_dbl_plugin_tracing(pm: PluginManager) -> None:
     class Api:
         @hookspec
