@@ -213,7 +213,7 @@ class HookCaller:
         """
         assert self._call_history is not None
         kwargs = kwargs or {}
-        kwargs = self._apply_defaults(kwargs)
+        kwargs = dict(self._apply_defaults(kwargs))
         self._verify_all_args_are_provided(kwargs)
         self._call_history.append((kwargs, result_callback))
         # Historizing hooks don't return results.
