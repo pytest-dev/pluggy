@@ -1,0 +1,4 @@
+Plugins are now tracked by identity rather than equality in
+``PluginManager.register()``, ``is_registered()`` and ``get_name()``, so two
+distinct plugin objects that happen to compare equal (e.g. via a custom
+``__eq__``) are no longer treated as the same plugin.
