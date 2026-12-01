@@ -59,6 +59,29 @@ def test_pm(pm: PluginManager) -> None:
     assert out2 == [("hello", a2)]
 
 
+def test_register_equal_but_distinct_plugins(pm: PluginManager) -> None:
+    """Plugins are tracked by identity, not equality (#760)."""
+
+    from dataclasses import dataclass
+
+    @dataclass
+    class P:
+        @HookimplMarker("example")
+        def myhook(self): ...
+
+    p1, p2 = P(), P()
+    # Distinct instances that compare equal must both register.
+    pm.register(p1, "one")
+    pm.register(p2, "two")
+    assert pm.is_registered(p1)
+    assert pm.is_registered(p2)
+    assert pm.get_name(p1) == "one"
+    assert pm.get_name(p2) == "two"
+    # Re-registering the same instance still raises.
+    with pytest.raises(ValueError):
+        pm.register(p1, "three")
+
+
 def test_has_plugin(pm: PluginManager) -> None:
     class A:
         pass
