@@ -316,7 +316,7 @@ def test_hook_nonspec_call(pm: PluginManager) -> None:
 
 def test_wrapper_runtimeerror_passtrough(pm: PluginManager) -> None:
     """
-    ensure runtime-error passes trough a wrapper in case of exceptions
+    ensure runtime-error passes through a wrapper in case of exceptions
     """
 
     class Fail:
