@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from collections.abc import Mapping
+from functools import partial
 import inspect
 import sys
 import types
@@ -251,7 +252,7 @@ def varnames(
     """Return tuple of positional and keyword parameter names for a callable.
 
     In case of a class, its ``__init__`` method is considered.
-    For bound methods, the already-bound first parameter is not included.
+    For partial functions and bound methods, already-bound parameters are not included.
     For unbound methods with a dotted ``__qualname__``, the first parameter is
     stripped only if its name is a known implicit name (``self``, ``cls``).
     Keyword-only parameters are not included.
@@ -264,6 +265,27 @@ def varnames(
         If ``True``, ``func`` was obtained from a :class:`staticmethod`, so its
         first parameter is never implicit, whatever its name.
     """
+    if isinstance(func, partial):
+        # The signature of partial.__call__ does not reflect its bound arguments.
+        try:
+            parameters = inspect.signature(func).parameters.values()
+        except (TypeError, ValueError):
+            return (), ()
+        required = []
+        optional = []
+        for parameter in parameters:
+            if parameter.kind in (
+                inspect.Parameter.POSITIONAL_ONLY,
+                inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            ):
+                target = (
+                    required
+                    if parameter.default is inspect.Parameter.empty
+                    else optional
+                )
+                target.append(parameter.name)
+        return tuple(required), tuple(optional)
+
     is_bound = False
     if inspect.isclass(func):
         try:

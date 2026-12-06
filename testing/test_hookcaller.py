@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from collections.abc import Generator
 from collections.abc import Sequence
+from functools import partial
 from typing import TypeVar
 
 import pytest
@@ -511,6 +512,24 @@ def test_call_extra_hook_order(hc: HookCaller, addmeth: AddMeth) -> None:
         "2",
         "3",
     ]
+
+
+def test_call_extra_partial(hc: HookCaller) -> None:
+    def callback(prefix: str, arg: str, suffix: str = "!") -> str:
+        return prefix + arg + suffix
+
+    assert hc.call_extra([partial(callback, "value: ")], {"arg": "test"}) == [
+        "value: test!"
+    ]
+
+
+def test_call_extra_partial_with_bound_method(hc: HookCaller) -> None:
+    class Callback:
+        def run(self, prefix: str, arg: str, *, suffix: str) -> str:
+            return prefix + arg + suffix
+
+    callback = partial(Callback().run, "value: ", suffix="?")
+    assert hc.call_extra([callback], {"arg": "test"}) == ["value: test?"]
 
 
 def test_remove_plugin_not_found_raises(hc: HookCaller, pm: PluginManager) -> None:

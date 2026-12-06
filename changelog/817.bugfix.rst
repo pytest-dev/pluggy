@@ -1,0 +1,1 @@
+Pass required hook arguments to partially applied callbacks in :meth:`~pluggy.HookCaller.call_extra`.
