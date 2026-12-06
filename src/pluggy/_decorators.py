@@ -271,8 +271,8 @@ def varnames(
             parameters = inspect.signature(func).parameters.values()
         except (TypeError, ValueError):
             return (), ()
-        required = []
-        optional = []
+        required: list[str] = []
+        optional: list[str] = []
         for parameter in parameters:
             if parameter.kind in (
                 inspect.Parameter.POSITIONAL_ONLY,
