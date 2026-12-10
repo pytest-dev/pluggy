@@ -523,7 +523,7 @@ def test_unregister_blocked(pm: PluginManager) -> None:
     p = Plugin()
     pm.set_blocked("error")
     pm.register(p, "error")
-    # bloked plugins can be unregistred many times atm
+    # blocked plugins can be unregistered many times atm
     pm.unregister(p, "error")
     pm.unregister(p, "error")
     assert pm.is_blocked("error")
