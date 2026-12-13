@@ -133,7 +133,6 @@ def test_set_blocked(pm: PluginManager) -> None:
     assert pm.register(A(), "somename")
 
 
-
 def test_subset_hook_caller_excludes_later_registered_plugin(
     he_pm: PluginManager,
 ) -> None:
