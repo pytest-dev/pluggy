@@ -69,6 +69,51 @@ def test_has_plugin(pm: PluginManager) -> None:
     assert pm.has_plugin("hello")
 
 
+def test_subset_hook_caller_excludes_plugin_registered_after_proxy(
+    he_pm: PluginManager,
+) -> None:
+    class Plugin1:
+        @hookimpl
+        def he_method1(self, arg: object) -> list[object]:
+            return [arg]
+
+    class Plugin2:
+        @hookimpl
+        def he_method1(self, arg: object) -> list[object]:
+            return [arg, arg]
+
+    p1 = Plugin1()
+    p2 = Plugin2()
+    he_pm.register(p1)
+    hc = he_pm.subset_hook_caller("he_method1", [p2])
+    assert hc is not he_pm.hook.he_method1
+    he_pm.register(p2)
+    assert he_pm.hook.he_method1(arg=1) == [[1, 1], [1]]
+    assert hc(arg=1) == [[1]]
+
+
+def test_subset_hook_caller_empty_and_non_implementing(he_pm: PluginManager) -> None:
+    class NonImplPlugin:
+        pass
+
+    class ImplPlugin:
+        @hookimpl
+        def he_method1(self, arg: object) -> list[object]:
+            return [arg]
+
+    non_impl = NonImplPlugin()
+    impl = ImplPlugin()
+    he_pm.register(non_impl)
+    he_pm.register(impl)
+
+    assert he_pm.subset_hook_caller("he_method1", []) is he_pm.hook.he_method1
+    assert he_pm.subset_hook_caller("he_method1", [non_impl]) is he_pm.hook.he_method1
+
+    hc = he_pm.subset_hook_caller("he_method1", [impl])
+    assert hc is not he_pm.hook.he_method1
+    assert hc(arg=1) == []
+
+
 def test_register_dynamic_attr(he_pm: PluginManager) -> None:
     class A:
         def __getattr__(self, name):
