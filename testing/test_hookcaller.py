@@ -390,6 +390,43 @@ def test_hookrelay_registration_by_specname(pm: PluginManager) -> None:
     assert out == [4]
 
 
+def test_subset_hook_caller_late_registration(pm: PluginManager) -> None:
+    """Plugins in remove_plugins registered after proxy creation are excluded."""
+
+    class Api:
+        @hookspec
+        def hello(self, arg: object) -> None:
+            pass
+
+    class Plugin:
+        @hookimpl
+        def hello(self, arg: int) -> int:
+            return arg + 1
+
+    class SpecnamePlugin:
+        @hookimpl(specname="hello")
+        def foo(self, arg: int) -> int:
+            return arg + 2
+
+    class NonImplPlugin:
+        pass
+
+    pm.add_hookspecs(Api)
+    non_impl = NonImplPlugin()
+    pm.register(non_impl)
+
+    p_late = Plugin()
+    p_specname = SpecnamePlugin()
+    p_kept = Plugin()
+
+    hc = pm.subset_hook_caller("hello", [non_impl, p_late, p_specname])
+    pm.register(p_late)
+    pm.register(p_specname)
+    pm.register(p_kept)
+
+    assert hc(arg=3) == [4]
+
+
 def test_hookrelay_registration_by_specname_raises(pm: PluginManager) -> None:
     """Verify using specname still raises the types of errors during registration as it
     would have without using specname."""
