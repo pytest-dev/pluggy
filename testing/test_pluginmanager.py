@@ -133,28 +133,64 @@ def test_set_blocked(pm: PluginManager) -> None:
     assert pm.register(A(), "somename")
 
 
-def test_subset_hook_caller_excludes_later_registered_plugin(
-    he_pm: PluginManager,
+def test_subset_hook_caller_excludes_plugins_registered_later(
+    pm: PluginManager,
 ) -> None:
+    """Plugins in remove_plugins are excluded even if registered afterwards."""
+
+    class Spec:
+        @hookspec
+        def myhook(self, arg: int) -> None: ...  # pragma: no cover
+
     class Plugin1:
         @hookimpl
-        def he_method1(self, arg: object) -> int:
-            return 1
+        def myhook(self, arg: int) -> int:
+            return arg + 1
 
     class Plugin2:
         @hookimpl
-        def he_method1(self, arg: object) -> int:
-            return 2
+        def myhook(self, arg: int) -> int:
+            return arg + 2
 
+    class Plugin3:
+        @hookimpl
+        def myhook(self, arg: int) -> int:
+            return arg + 3
+
+    pm.add_hookspecs(Spec)
     p1 = Plugin1()
     p2 = Plugin2()
-    he_pm.register(p1)
+    p3 = Plugin3()
+    pm.register(p3)
 
-    subset = he_pm.subset_hook_caller("he_method1", (p for p in [p2]))
-    he_pm.register(p2)
+    subset = pm.subset_hook_caller("myhook", [p1])
+    assert subset(arg=10) == [13]
 
-    assert he_pm.hook.he_method1(arg=0) == [2, 1]
-    assert subset(arg=0) == [1]
+    pm.register(p1)
+    pm.register(p2)
+    assert subset(arg=10) == [12, 13]
+    assert pm.hook.myhook(arg=10) == [12, 11, 13]
+
+    pm.unregister(p1)
+    pm.register(p1)
+    assert subset(arg=10) == [12, 13]
+
+
+def test_subset_hook_caller_empty_remove_plugins(pm: PluginManager) -> None:
+    class Spec:
+        @hookspec
+        def myhook(self, arg: int) -> None: ...  # pragma: no cover
+
+    class Plugin:
+        @hookimpl
+        def myhook(self, arg: int) -> int:
+            return arg + 1
+
+    pm.add_hookspecs(Spec)`
+    pm.register(Plugin())
+    subset = pm.subset_hook_caller("myhook", [])
+    assert subset is pm.hook.myhook
+    assert subset(arg=10) == [11]
 
 
 def test_register_ignores_properties(he_pm: PluginManager) -> None:
