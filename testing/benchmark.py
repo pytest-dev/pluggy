@@ -227,3 +227,25 @@ def test_varnames(benchmark, func: object) -> None:
 @pytest.mark.parametrize("func", _varnames_funcs)
 def test_varnames_legacy(benchmark, func: object) -> None:
     benchmark(_varnames_legacy, func)
+
+
+def test_subset_hook_caller_speed(benchmark) -> None:
+    pm = PluginManager("example")
+
+    class Spec:
+        @hookspec
+        def fun(self) -> None:
+            pass
+
+    class EmptyPlugin:
+        pass
+
+    pm.add_hookspecs(Spec)
+    for i in range(155):
+        pm.register(EmptyPlugin(), name=f"empty_{i}")
+    remove_plugins = [pm.get_plugin(f"empty_{i}") for i in range(20)]
+
+    def call() -> object:
+        return pm.subset_hook_caller("fun", remove_plugins)
+
+    benchmark(call)
