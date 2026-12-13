@@ -659,9 +659,7 @@ class PluginManager:
         # Keep plugins that implement the hook, plus unregistered plugins that
         # might implement it once registered later.
         plugins_to_remove = {
-            p
-            for p in remove_plugins
-            if p in implementing or not self.is_registered(p)
+            p for p in remove_plugins if p in implementing or not self.is_registered(p)
         }
         # Optimization: if none of the plugins to remove can be called by this
         # hook, avoid the subset hook caller overhead.
