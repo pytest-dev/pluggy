@@ -133,6 +133,31 @@ def test_set_blocked(pm: PluginManager) -> None:
     assert pm.register(A(), "somename")
 
 
+
+def test_subset_hook_caller_excludes_later_registered_plugin(
+    he_pm: PluginManager,
+) -> None:
+    class Plugin1:
+        @hookimpl
+        def he_method1(self, arg: object) -> int:
+            return 1
+
+    class Plugin2:
+        @hookimpl
+        def he_method1(self, arg: object) -> int:
+            return 2
+
+    p1 = Plugin1()
+    p2 = Plugin2()
+    he_pm.register(p1)
+
+    subset = he_pm.subset_hook_caller("he_method1", (p for p in [p2]))
+    he_pm.register(p2)
+
+    assert he_pm.hook.he_method1(arg=0) == [2, 1]
+    assert subset(arg=0) == [1]
+
+
 def test_register_ignores_properties(he_pm: PluginManager) -> None:
     class ClassWithProperties:
         property_was_executed: bool = False
