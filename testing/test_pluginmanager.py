@@ -186,7 +186,7 @@ def test_subset_hook_caller_empty_remove_plugins(pm: PluginManager) -> None:
         def myhook(self, arg: int) -> int:
             return arg + 1
 
-    pm.add_hookspecs(Spec)`
+    pm.add_hookspecs(Spec)
     pm.register(Plugin())
     subset = pm.subset_hook_caller("myhook", [])
     assert subset is pm.hook.myhook
