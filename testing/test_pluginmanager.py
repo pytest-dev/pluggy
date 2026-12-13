@@ -69,6 +69,67 @@ def test_has_plugin(pm: PluginManager) -> None:
     assert pm.has_plugin("hello")
 
 
+def test_subset_hook_caller_late_registration(pm: PluginManager) -> None:
+    class Spec:
+        @hookspec
+        def he_method1(self, arg: object) -> None:
+            pass
+
+    class Plugin:
+        @hookimpl
+        def he_method1(self, arg: object) -> str:
+            return "p"
+
+    class Other:
+        @hookimpl
+        def he_method1(self, arg: object) -> str:
+            return "other"
+
+    pm.add_hookspecs(Spec)
+    a = Other()
+    p = Plugin()
+    pm.register(a)
+    hc = pm.subset_hook_caller("he_method1", [a, p])
+    pm.register(p)
+    assert hc(arg=1) == []
+
+
+def test_subset_hook_caller_late_registration_specname(pm: PluginManager) -> None:
+    class Spec:
+        @hookspec
+        def he_method1(self, arg: object) -> None:
+            pass
+
+    class Plugin:
+        @hookimpl(specname="he_method1")
+        def custom_name(self, arg: object) -> str:
+            return "p"
+
+    pm.add_hookspecs(Spec)
+    p = Plugin()
+    hc = pm.subset_hook_caller("he_method1", [p])
+    pm.register(p)
+    assert hc(arg=1) == []
+
+
+def test_unhashable_plugin(pm: PluginManager) -> None:
+    class UnhashablePlugin:
+        __hash__ = None  # type: ignore[assignment]
+
+        def __eq__(self, other: object) -> bool:
+            return self is other
+
+    p = UnhashablePlugin()
+    assert not pm.is_registered(p)
+    name = pm.register(p, name="unhashable")
+    assert name == "unhashable"
+    assert pm.is_registered(p)
+    assert pm.get_name(p) == "unhashable"
+    pm.unregister(p)
+    assert not pm.is_registered(p)
+    assert pm.get_name(p) is None
+
+
 def test_register_dynamic_attr(he_pm: PluginManager) -> None:
     class A:
         def __getattr__(self, name):
