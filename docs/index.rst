@@ -1121,7 +1121,7 @@ Release Policy
 Pluggy uses `Semantic Versioning`_. Breaking changes are only foreseen for
 Major releases (incremented X in "X.Y.Z").  If you want to use ``pluggy``
 in your project you should thus use a dependency restriction like
-``"pluggy>=0.1.0,<1.0"`` to avoid surprises.
+``"pluggy>=1.0,<2.0"`` to avoid surprises.
 
 
 Table of contents

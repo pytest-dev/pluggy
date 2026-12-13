@@ -1,0 +1,1 @@
+Update the ``eggsample`` tutorial and release policy example to use pluggy 1.x so installing the example does not downgrade pluggy to 0.x.
