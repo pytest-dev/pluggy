@@ -159,6 +159,8 @@ class PluginManager:
         #: The project name.
         self.project_name: Final = project_name
         self._name2plugin: Final[dict[str, _Plugin]] = {}
+        self._plugin2name: Final[dict[_Plugin, str]] = {}
+        self._unhashable_plugins: Final[dict[str, _Plugin]] = {}
         self._name2dist: Final[dict[str, importlib.metadata.Distribution]] = {}
         #: The "hook relay", used to call a hook on all registered plugins.
         #: See :ref:`calling`.
@@ -209,7 +211,7 @@ class PluginManager:
                 f"{plugin_name}={plugin}\n{self._name2plugin}"
             )
 
-        if plugin in self._name2plugin.values():
+        if self.is_registered(plugin):
             raise ValueError(
                 "Plugin already registered under a different name: "
                 f"{plugin_name}={plugin}\n{self._name2plugin}"
@@ -245,6 +247,10 @@ class PluginManager:
                 hookimpls.append((hook_name, hookimpl, verified))
 
         self._name2plugin[plugin_name] = plugin
+        try:
+            self._plugin2name[plugin] = plugin_name
+        except TypeError:
+            self._unhashable_plugins[plugin_name] = plugin
         for hook_name, hookimpl, verified in hookimpls:
             hook = getattr(self.hook, hook_name, None)
             if hook is None:
@@ -329,6 +335,11 @@ class PluginManager:
 
         if not self.is_blocked(name):
             self._name2plugin.pop(name, None)
+        if plugin is not None:
+            try:
+                self._plugin2name.pop(plugin, None)
+            except TypeError:
+                self._unhashable_plugins.pop(name, None)
         self._name2dist.pop(name, None)
 
         return plugin
@@ -410,7 +421,16 @@ class PluginManager:
 
     def is_registered(self, plugin: _Plugin) -> bool:
         """Return whether the plugin is already registered."""
-        return any(plugin == val for val in self._name2plugin.values())
+        if plugin is None:
+            return False
+        try:
+            if plugin in self._plugin2name:
+                return True
+        except TypeError:
+            pass
+        if self._unhashable_plugins:
+            return any(plugin == val for val in self._unhashable_plugins.values())
+        return False
 
     def get_canonical_name(self, plugin: _Plugin) -> str:
         """Return a canonical name for a plugin object.
@@ -434,9 +454,18 @@ class PluginManager:
     def get_name(self, plugin: _Plugin) -> str | None:
         """Return the name the plugin is registered under, or ``None`` if
         is isn't."""
-        for name, val in self._name2plugin.items():
-            if plugin == val:
+        if plugin is None:
+            return None
+        try:
+            name = self._plugin2name.get(plugin)
+            if name is not None:
                 return name
+        except TypeError:
+            pass
+        if self._unhashable_plugins:
+            for name, val in self._unhashable_plugins.items():
+                if plugin == val:
+                    return name
         return None
 
     def _verify_hook(self, hook: HookCaller, hookimpl: HookImpl) -> None:
@@ -656,13 +685,27 @@ class PluginManager:
         calls all registered plugins except the ones from remove_plugins."""
         orig: HookCaller = getattr(self.hook, name)
         plugins_to_remove = set(remove_plugins)
-        # Optimization: discard plugins to remove which don't actually implement
-        # the hook, to make checks faster.
-        plugins_to_remove.intersection_update(
-            hookimpl.plugin for hookimpl in orig._hookimpls
-        )
+        if not plugins_to_remove:
+            return orig
+        implementing = {hookimpl.plugin for hookimpl in orig._hookimpls}
+        plugin2name = self._plugin2name
+        # Optimization: discard registered plugins to remove which don't
+        # actually implement the hook, to make checks faster. Unregistered
+        # plugins must be kept in case they are registered later.
+        if self._unhashable_plugins:
+            plugins_to_remove = {
+                p
+                for p in plugins_to_remove
+                if p in implementing or not self.is_registered(p)
+            }
+        else:
+            plugins_to_remove = {
+                p
+                for p in plugins_to_remove
+                if p in implementing or p not in plugin2name
+            }
         # Optimization: if none of the plugins to remove actually implement the
-        # hook, avoid the subset hook caller overhead.
+        # hook (or are unregistered), avoid the subset hook caller overhead.
         if not plugins_to_remove:
             return orig
         return _SubsetHookCaller(orig, plugins_to_remove)
