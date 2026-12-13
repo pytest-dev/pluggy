@@ -1,0 +1,2 @@
+
+Fix `subset_hook_caller` to correctly exclude plugins registered after the proxy is created.
