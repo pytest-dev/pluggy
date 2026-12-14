@@ -850,6 +850,61 @@ def test_subset_hook_caller_with_specname(pm: PluginManager) -> None:
     assert hc() == [2]
 
 
+def test_subset_hook_caller_excludes_late_registered_plugin(
+    pm: PluginManager,
+) -> None:
+    class Plugin1:
+        @hookimpl
+        def he_method1(self):
+            return 1
+
+    class Plugin2:
+        @hookimpl
+        def he_method1(self):
+            return 2
+
+    plugin1, plugin2 = Plugin1(), Plugin2()
+    pm.register(plugin2)
+
+    hc = pm.subset_hook_caller("he_method1", remove_plugins=[plugin1])
+    assert hc() == [2]
+
+    # Registering plugin1 later must not leak it into the subset.
+    pm.register(plugin1)
+    assert hc() == [2]
+    assert sorted(pm.hook.he_method1()) == [1, 2]
+
+    # After unregistering, a new subset caller still keeps plugin1 in the
+    # removal set, so re-registering it does not leak into the subset.
+    pm.unregister(plugin1)
+    hc = pm.subset_hook_caller("he_method1", remove_plugins=[plugin1])
+    assert hc is not pm.hook.he_method1
+    pm.register(plugin1)
+    assert hc() == [2]
+
+
+def test_subset_hook_caller_shortcut_registered_non_implementer(
+    pm: PluginManager,
+) -> None:
+    class Plugin1:
+        @hookimpl
+        def he_method1(self):
+            return 1
+
+    class Plugin2:
+        pass
+
+    plugin1, plugin2 = Plugin1(), Plugin2()
+    pm.register(plugin1)
+    pm.register(plugin2)
+
+    # Removing only a registered plugin which does not implement the hook
+    # keeps the shortcut of returning the original hook caller.
+    hc = pm.subset_hook_caller("he_method1", remove_plugins=[plugin2])
+    assert hc is pm.hook.he_method1
+    assert hc() == [1]
+
+
 def test_get_hookimpls(pm: PluginManager) -> None:
     class Hooks:
         @hookspec

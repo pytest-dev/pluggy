@@ -159,6 +159,7 @@ class PluginManager:
         #: The project name.
         self.project_name: Final = project_name
         self._name2plugin: Final[dict[str, _Plugin]] = {}
+        self._registered_plugins: Final[set[_Plugin]] = set()
         self._name2dist: Final[dict[str, importlib.metadata.Distribution]] = {}
         #: The "hook relay", used to call a hook on all registered plugins.
         #: See :ref:`calling`.
@@ -245,6 +246,7 @@ class PluginManager:
                 hookimpls.append((hook_name, hookimpl, verified))
 
         self._name2plugin[plugin_name] = plugin
+        self._registered_plugins.add(plugin)
         for hook_name, hookimpl, verified in hookimpls:
             hook = getattr(self.hook, hook_name, None)
             if hook is None:
@@ -329,6 +331,7 @@ class PluginManager:
 
         if not self.is_blocked(name):
             self._name2plugin.pop(name, None)
+            self._registered_plugins.discard(plugin)
         self._name2dist.pop(name, None)
 
         return plugin
@@ -656,13 +659,17 @@ class PluginManager:
         calls all registered plugins except the ones from remove_plugins."""
         orig: HookCaller = getattr(self.hook, name)
         plugins_to_remove = set(remove_plugins)
-        # Optimization: discard plugins to remove which don't actually implement
-        # the hook, to make checks faster.
+        # Optimization: discard registered plugins to remove which don't
+        # actually implement the hook, to make checks faster. Keep
+        # unregistered plugins, so they are still excluded if they are
+        # registered later.
+        unregistered_plugins = plugins_to_remove - self._registered_plugins
         plugins_to_remove.intersection_update(
             hookimpl.plugin for hookimpl in orig._hookimpls
         )
-        # Optimization: if none of the plugins to remove actually implement the
-        # hook, avoid the subset hook caller overhead.
+        plugins_to_remove.update(unregistered_plugins)
+        # Optimization: if there are no plugins to remove, avoid the subset
+        # hook caller overhead.
         if not plugins_to_remove:
             return orig
         return _SubsetHookCaller(orig, plugins_to_remove)

@@ -1,0 +1,2 @@
+Fixed ``subset_hook_caller`` no longer excluding plugins which are
+registered after the subset hook caller is created.
