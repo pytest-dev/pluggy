@@ -1,0 +1,1 @@
+:meth:`~pluggy.HookCaller.call_extra` no longer drops hook arguments when a temporary callback is a :class:`functools.partial`: arguments that are not already bound by the partial are forwarded correctly (`#817 <https://github.com/pytest-dev/pluggy/issues/817>`_).

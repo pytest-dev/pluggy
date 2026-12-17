@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from functools import partial
 from functools import wraps
 from typing import Any
 from typing import cast
@@ -30,6 +31,22 @@ def test_varnames_default() -> None:
         pass
 
     assert varnames(f) == (("x",), ("y",))
+
+
+def test_varnames_partial() -> None:
+    """``functools.partial`` arguments must be excluded from varnames (#817)."""
+
+    def on_event(context, value) -> None:
+        pass
+
+    def with_defaults(a, b=2, c=3) -> None:
+        pass
+
+    assert varnames(partial(on_event, "demo")) == (("value",), ())
+    assert varnames(partial(with_defaults, 1)) == ((), ("b", "c"))
+    assert varnames(partial(with_defaults, 1, c=9)) == ((), ("b",))
+    assert varnames(partial(with_defaults, b=5)) == (("a",), ("c",))
+    assert varnames(partial(partial(with_defaults, 1), 2)) == ((), ("c",))
 
 
 def test_varnames_class() -> None:
