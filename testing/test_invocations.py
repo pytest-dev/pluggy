@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from functools import partial
 from typing import Any
 
 import pytest
@@ -614,3 +615,19 @@ class TestHookspecDefaultArgumentValue:
         assert pm.hook.hello.call_extra([hello], {"arg": 2, "new_arg": "call"}) == [
             (2, "call")
         ]
+
+    def test_call_extra_partial_callback(self, pm: PluginManager) -> None:
+        """call_extra must forward hook args to a functools.partial callback (#817)."""
+
+        class Api:
+            @hookspec
+            def hello(self, arg):
+                pass
+
+        pm.add_hookspecs(Api)
+
+        def callback(prefix, arg):
+            return prefix, arg
+
+        result = pm.hook.hello.call_extra([partial(callback, "extra")], {"arg": 1})
+        assert result == [("extra", 1)]
