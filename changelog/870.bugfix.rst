@@ -1,0 +1,1 @@
+``PluginManager.list_name_plugin()`` no longer reports a blocked name as a plugin, and ``is_registered(None)`` and ``get_name(None)`` no longer match the sentinel a blocked name is stored under.
