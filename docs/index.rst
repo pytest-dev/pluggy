@@ -154,6 +154,61 @@ we get::
     Some condiments? We have pickled walnuts, mushy peas, mint sauce, spam sauce
     Now this is what I call a condiments tray!
 
+Loading plugins from a directory
+--------------------------------
+Not every plugin is distributed as an installed package. A host can also
+discover plugin modules in a directory, import each one, and register the
+resulting module object. This layout keeps the hook specification with the
+host and puts each implementation in a small plugin file:
+
+.. code-block:: text
+
+    plugin-directory/
+    ├── host.py
+    ├── specs.py
+    └── plugins/
+        ├── greeting.py
+        └── shout.py
+
+The host owns the specification in ``specs.py``:
+
+.. literalinclude:: examples/plugin-directory/specs.py
+
+Each plugin file imports only the marker it needs and defines hook
+implementations at module level:
+
+.. literalinclude:: examples/plugin-directory/plugins/greeting.py
+
+.. literalinclude:: examples/plugin-directory/plugins/shout.py
+
+The host imports those files explicitly and registers each module:
+
+.. literalinclude:: examples/plugin-directory/host.py
+
+Running it gives::
+
+    $ python docs/examples/plugin-directory/host.py
+    ['WORLD', 'Hello, world!']
+
+A few practices make this pattern predictable:
+
+* **Keep specifications host-owned.** Plugins should depend on the marker
+  and the documented hook arguments, not on host internals. Pass shared
+  state through hook arguments where possible instead of globals.
+* **Make loading order explicit when it matters.** ``Path.glob()`` order is
+  filesystem-dependent, and hooks are called in LIFO registration order.
+  The example sorts filenames so runs are reproducible.
+* **Keep returned registration names.** ``register()`` returns the canonical
+  plugin name; retain it for ``unregister()`` and diagnostics. The example
+  passes each file stem explicitly.
+* **Treat the plugin directory as trusted code.** Importing a module runs
+  its top-level code. Only load from directories you control or trust, and
+  decide deliberately whether one failing plugin should stop the host or be
+  reported and skipped.
+
+For plugins distributed beyond one repository, setuptools entry points
+remain the more scalable packaging mechanism described below.
+
 More real world examples
 ------------------------
 To see how ``pluggy`` is used in the real world, have a look at these projects

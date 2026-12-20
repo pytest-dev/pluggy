@@ -1,0 +1,1 @@
+Added a runnable documentation example showing how a host can load and register plugins from a directory, including guidance on deterministic loading order and treating plugin files as trusted code.
