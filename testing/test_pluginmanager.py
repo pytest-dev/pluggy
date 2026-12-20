@@ -59,6 +59,25 @@ def test_pm(pm: PluginManager) -> None:
     assert out2 == [("hello", a2)]
 
 
+def test_blocked_name_is_not_a_plugin(pm: PluginManager) -> None:
+    """A blocked name is a registry marker, so it must not answer as a plugin."""
+
+    class A:
+        pass
+
+    a1 = A()
+    name = pm.register(a1)
+    assert name is not None
+    pm.set_blocked(name)
+    other = A()
+    pm.register(other, "other")
+
+    assert pm.get_plugins() == {other}
+    assert pm.list_name_plugin() == [("other", other)]
+    assert not pm.is_registered(None)
+    assert pm.get_name(None) is None
+
+
 def test_has_plugin(pm: PluginManager) -> None:
     class A:
         pass
