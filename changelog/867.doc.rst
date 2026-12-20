@@ -1,0 +1,1 @@
+Fix the exception-handling example so readers can run it and see the intended ``RuntimeError`` from ``Plugin2``.
