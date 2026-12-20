@@ -920,6 +920,8 @@ re-raised at the hook invocation point:
 
 .. code-block:: python
 
+    import sys
+
     from pluggy import PluginManager, HookimplMarker
 
     hookimpl = HookimplMarker("myproject")
@@ -944,7 +946,7 @@ re-raised at the hook invocation point:
 
 
     @hookimpl(wrapper=True)
-    def myhook(self, args):
+    def myhook(args):
         try:
             return (yield)
         except RuntimeError as exc:
