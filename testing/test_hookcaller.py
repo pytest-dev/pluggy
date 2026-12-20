@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from collections.abc import Generator
 from collections.abc import Sequence
+from functools import partial
 from typing import TypeVar
 
 import pytest
@@ -440,6 +441,25 @@ def test_hook_conflict(pm: PluginManager) -> None:
         "Hook 'conflict' is already registered within namespace "
         "<class 'test_hookcaller.test_hook_conflict.<locals>.Api1'>"
     )
+
+
+def test_call_extra_with_partial(pm: PluginManager) -> None:
+    """A partial callback is called with the arguments it leaves open."""
+
+    class Api:
+        @hookspec
+        def hello(self, value: object) -> None:
+            pass
+
+    pm.add_hookspecs(Api)
+
+    def hello(context: object, value: object) -> tuple[object, object]:
+        return context, value
+
+    callback = partial(hello, "demo")
+
+    assert callback(7) == ("demo", 7)
+    assert pm.hook.hello.call_extra([callback], {"value": 7}) == [("demo", 7)]
 
 
 def test_call_extra_hook_order(hc: HookCaller, addmeth: AddMeth) -> None:

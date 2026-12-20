@@ -1,0 +1,1 @@
+Fixed :func:`~pluggy.HookCaller.call_extra` dropping the arguments of a :class:`functools.partial` callback: only the parameters the partial leaves open are now forwarded to it.
