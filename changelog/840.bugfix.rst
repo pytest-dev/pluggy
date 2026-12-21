@@ -1,0 +1,1 @@
+Fix ``PluginManager.subset_hook_caller`` to correctly exclude plugins specified in ``remove_plugins`` even if they are registered after the proxy caller is created.
