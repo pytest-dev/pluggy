@@ -660,7 +660,9 @@ class PluginManager:
         # the hook, to make checks faster.
         implementing = {hookimpl.plugin for hookimpl in orig._hookimpls}
         plugins_to_remove = {
-            p for p in plugins_to_remove if p in implementing or not self.is_registered(p)
+            p
+            for p in plugins_to_remove
+            if p in implementing or not self.is_registered(p)
         }
         # Optimization: if none of the plugins to remove actually implement the
         # hook, avoid the subset hook caller overhead.
