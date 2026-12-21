@@ -657,9 +657,11 @@ class PluginManager:
         orig: HookCaller = getattr(self.hook, name)
         plugins_to_remove = set(remove_plugins)
         # Optimization: discard plugins to remove which don't actually implement
-        # the hook, to make checks faster.
+        # the hook, but keep plugins that are not yet registered so they get
+        # excluded if registered later.
         plugins_to_remove.intersection_update(
-            hookimpl.plugin for hookimpl in orig._hookimpls
+            list(hookimpl.plugin for hookimpl in orig._hookimpls)
+            + [p for p in plugins_to_remove if not self.is_registered(p)]
         )
         # Optimization: if none of the plugins to remove actually implement the
         # hook, avoid the subset hook caller overhead.
