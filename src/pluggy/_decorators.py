@@ -288,9 +288,9 @@ def varnames(
         func = func.__func__
 
     try:
-        code: types.CodeType = func.__code__  # type: ignore[attr-defined]
-        defaults: tuple[object, ...] | None = func.__defaults__  # type: ignore[attr-defined]
-        qualname: str = func.__qualname__  # type: ignore[attr-defined]
+        code: types.CodeType = func.__code__
+        defaults: tuple[object, ...] | None = func.__defaults__
+        qualname: str = func.__qualname__
     except AttributeError:  # pragma: no cover
         return (), ()
 
