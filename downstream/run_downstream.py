@@ -14,6 +14,7 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+import tomllib
 from typing import Annotated
 
 from pydantic import BaseModel
@@ -22,7 +23,6 @@ from pydantic import Field
 from pydantic import field_validator
 from pydantic import model_validator
 from pydantic import ValidationError
-import tomllib
 
 
 class GitConfig(BaseModel):
