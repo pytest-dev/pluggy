@@ -1,5 +1,7 @@
 import traceback
 
+import pytest
+
 from pluggy import Result
 
 
@@ -9,19 +11,10 @@ def test_exceptions_traceback_doesnt_get_longer_and_longer() -> None:
 
     result = Result.from_call(bad)
 
-    try:
-        result.get_result()
-    except Exception as exc:
-        tb1 = traceback.extract_tb(exc.__traceback__)
+    lengths = []
+    for _ in range(3):
+        with pytest.raises(ZeroDivisionError) as exc_info:
+            result.get_result()
+        lengths.append(len(traceback.extract_tb(exc_info.tb)))
 
-    try:
-        result.get_result()
-    except Exception as exc:
-        tb2 = traceback.extract_tb(exc.__traceback__)
-
-    try:
-        result.get_result()
-    except Exception as exc:
-        tb3 = traceback.extract_tb(exc.__traceback__)
-
-    assert len(tb1) == len(tb2) == len(tb3)
+    assert len(set(lengths)) == 1

@@ -85,6 +85,72 @@ order-by-type = false
 known-local-folder = ["pluggy"]
 lines-after-imports = 2
 
+[tool.pylint.main]
+# So that the eggsample example is importable without being installed.
+source-roots = ["src", "docs/examples/eggsample"]
+# Report pylint comments that are useless, unclear or outdated.
+enable = [
+  "bad-inline-option",
+  "deprecated-pragma",
+  "use-symbolic-message-instead",
+  "useless-suppression",
+]
+disable = [
+  "arguments-renamed",
+  "attribute-defined-outside-init",
+  "bad-builtin",
+  "bad-docstring-quotes",
+  "bad-staticmethod-argument",              # on purpose in tests
+  "broad-exception-caught",                 # catching whatever plugins raise is what pluggy is for
+  "broad-exception-raised",                 # tests raise plain Exception on purpose
+  "comparison-with-itself",
+  "consider-ternary-expression",
+  "consider-using-assignment-expr",
+  "consider-using-namedtuple-or-dataclass",
+  "disallowed-name",                        # foo / bar are used often in tests
+  "docstring-first-line-empty",
+  "duplicate-code",                         # the benchmark keeps old code to compare with
+  "fixme",
+  "import-outside-toplevel",
+  "inconsistent-return-statements",
+  "invalid-name",
+  "line-too-long",                          # E501 from ruff
+  "magic-value-comparison",
+  "missing-docstring",
+  "missing-param-doc",
+  "no-else-continue",
+  "no-else-raise",
+  "no-else-return",
+  "no-self-argument",                       # hooks without self, on purpose in tests
+  "no-self-use",
+  "protected-access",
+  "raise-missing-from",
+  "redefined-builtin",
+  "redefined-outer-name",                   # pytest fixtures
+  "super-init-not-called",
+  "superfluous-parens",
+  "too-complex",
+  "too-few-public-methods",
+  "too-many-arguments",
+  "too-many-branches",
+  "too-many-instance-attributes",
+  "too-many-lines",
+  "too-many-locals",
+  "too-many-positional-arguments",
+  "too-many-public-methods",
+  "too-many-return-statements",
+  "too-many-statements",
+  "too-many-try-statements",
+  "unnecessary-dunder-call",                # https://github.com/pylint-dev/pylint/issues/8265
+  "unnecessary-lambda",
+  "unused-argument",                        # hooks often ignore some of their arguments
+  "unused-variable",                        # F841 from ruff
+  "use-implicit-booleaness-not-comparison",
+  "using-constant-test",
+  "while-used",
+  "wrong-import-order",                     # handled by isort / ruff
+]
+
 [tool.setuptools_scm]
 # Crutch for dependabot, not a real version. Dependabot relocks uv.lock from
 # files fetched without git and pretends fallback_version, or 0.0.0 without one.
