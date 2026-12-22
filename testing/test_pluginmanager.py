@@ -133,6 +133,14 @@ def test_set_blocked(pm: PluginManager) -> None:
     assert pm.register(A(), "somename")
 
 
+def test_set_blocked_sentinel_not_listed_as_plugin(pm: PluginManager) -> None:
+    """A blocked name is not a registered plugin."""
+    pm.set_blocked("blocked")
+    assert pm.list_name_plugin() == []
+    assert not pm.is_registered(None)
+    assert pm.get_name(None) is None
+
+
 def test_register_ignores_properties(he_pm: PluginManager) -> None:
     class ClassWithProperties:
         property_was_executed: bool = False

@@ -1,0 +1,1 @@
+:meth:`PluginManager.list_name_plugin() <pluggy.PluginManager.list_name_plugin>` no longer returns ``(name, None)`` entries for blocked names, and :meth:`PluginManager.is_registered() <pluggy.PluginManager.is_registered>` and :meth:`PluginManager.get_name() <pluggy.PluginManager.get_name>` no longer treat the blocked-name marker as a registered plugin.
