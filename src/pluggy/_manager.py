@@ -195,8 +195,14 @@ class PluginManager:
         """
         if plugin is None:
             # Registering a `None` plugin causes problems (#731). However, some
-            # users are doing it, so can't error out (#749). Just ignore
-            # instead.
+            # users are doing it, so can't error out directly (#749). Emit a
+            # deprecation warning and ignore instead (#790).
+            warnings.warn(
+                "Passing None as a plugin to PluginManager.register() is deprecated "
+                "and will become an error in a future version of pluggy.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
             return None
 
         plugin_name = name or self.get_canonical_name(plugin)

@@ -30,10 +30,27 @@ def test_plugin_double_register(pm: PluginManager) -> None:
 
 
 def test_register_ignores_none(pm: PluginManager) -> None:
-    """``None`` collides with the blocked-name sentinel and must be ignored."""
-    assert pm.register(None) is None
+    """``None`` collides with the blocked-name sentinel, warns, and is ignored."""
+    with pytest.warns(
+        DeprecationWarning,
+        match=r"Passing None as a plugin to PluginManager\.register\(\) is deprecated",
+    ) as record:
+        assert pm.register(None) is None
+    assert len(record) == 1
+    assert record[0].filename == __file__
     assert pm.get_plugins() == set()
     assert not pm.is_registered(None)
+
+    with pytest.warns(
+        DeprecationWarning,
+        match=r"Passing None as a plugin to PluginManager\.register\(\) is deprecated",
+    ) as record:
+        assert pm.register(None, name="none-named") is None
+    assert len(record) == 1
+    assert record[0].filename == __file__
+    assert pm.get_plugin("none-named") is None
+    assert not pm.is_blocked("none-named")
+    assert pm.get_plugins() == set()
 
 
 def test_pm(pm: PluginManager) -> None:
@@ -1066,7 +1083,11 @@ def test_load_setuptools_ignores_declined_plugins(
     monkeypatch.setattr(importlib.metadata, "distributions", lambda: (dist,))
     pm = DecliningPluginManager("example")
 
-    assert pm.load_setuptools_entrypoints("hello") == 1
+    with pytest.warns(
+        DeprecationWarning,
+        match=r"Passing None as a plugin to PluginManager\.register\(\) is deprecated",
+    ):
+        assert pm.load_setuptools_entrypoints("hello") == 1
     assert pm.list_plugin_distributions() == [(accepted, dist)]
 
 

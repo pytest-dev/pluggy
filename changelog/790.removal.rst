@@ -1,0 +1,1 @@
+:meth:`PluginManager.register(None) <pluggy.PluginManager.register>` is now deprecated and emits a :class:`DeprecationWarning`.
