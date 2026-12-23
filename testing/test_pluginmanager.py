@@ -1463,3 +1463,28 @@ def test_unregister_falsy_plugin(pm: PluginManager) -> None:
     # The name is free again.
     pm.register(plugin, "falsy")
     assert pm.is_registered(plugin)
+
+
+def test_subset_hook_caller_excludes_plugins_registered_later(pm: PluginManager) -> None:
+    class Spec:
+        @hookspec
+        def h(self):
+            pass
+
+    class Plugin:
+        @hookimpl
+        def h(self):
+            return "p"
+
+    class AliasPlugin:
+        @hookimpl(specname="h")
+        def alias(self):
+            return "alias"
+
+    pm.add_hookspecs(Spec)
+    plugin = Plugin()
+    alias_plugin = AliasPlugin()
+    hc = pm.subset_hook_caller("h", [plugin, alias_plugin])
+    pm.register(plugin)
+    pm.register(alias_plugin)
+    assert hc() == []
