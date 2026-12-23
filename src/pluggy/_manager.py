@@ -159,6 +159,7 @@ class PluginManager:
         #: The project name.
         self.project_name: Final = project_name
         self._name2plugin: Final[dict[str, _Plugin]] = {}
+        self._blocked: Final[set[str]] = set()
         self._name2dist: Final[dict[str, importlib.metadata.Distribution]] = {}
         #: The "hook relay", used to call a hook on all registered plugins.
         #: See :ref:`calling`.
@@ -201,9 +202,10 @@ class PluginManager:
 
         plugin_name = name or self.get_canonical_name(plugin)
 
+        if plugin_name in self._blocked:
+            return None
+
         if plugin_name in self._name2plugin:
-            if self._name2plugin.get(plugin_name, -1) is None:
-                return None  # blocked plugin, return None to indicate no registration
             raise ValueError(
                 "Plugin name already registered: "
                 f"{plugin_name}={plugin}\n{self._name2plugin}"
@@ -327,8 +329,7 @@ class PluginManager:
             for hookcaller in hookcallers:
                 hookcaller._remove_plugin(plugin)
 
-        if not self.is_blocked(name):
-            self._name2plugin.pop(name, None)
+        self._name2plugin.pop(name, None)
         self._name2dist.pop(name, None)
 
         return plugin
@@ -336,19 +337,19 @@ class PluginManager:
     def set_blocked(self, name: str) -> None:
         """Block registrations of the given name, unregister if already registered."""
         self.unregister(name=name)
-        self._name2plugin[name] = None
+        self._blocked.add(name)
 
     def is_blocked(self, name: str) -> bool:
         """Return whether the given plugin name is blocked."""
-        return name in self._name2plugin and self._name2plugin[name] is None
+        return name in self._blocked
 
     def unblock(self, name: str) -> bool:
         """Unblocks a name.
 
         Returns whether the name was actually blocked.
         """
-        if self._name2plugin.get(name, -1) is None:
-            del self._name2plugin[name]
+        if name in self._blocked:
+            self._blocked.remove(name)
             return True
         return False
 
@@ -406,7 +407,7 @@ class PluginManager:
 
     def get_plugins(self) -> set[Any]:
         """Return a set of all registered plugin objects."""
-        return {x for x in self._name2plugin.values() if x is not None}
+        return set(self._name2plugin.values())
 
     def is_registered(self, plugin: _Plugin) -> bool:
         """Return whether the plugin is already registered."""
