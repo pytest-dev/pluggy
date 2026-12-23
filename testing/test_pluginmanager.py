@@ -1063,9 +1063,7 @@ def test_load_setuptools_ignores_declined_plugins(
         def register(self, plugin: object, name: str | None = None) -> str | None:
             if name == "declined":
                 return None
-            if name == "renamed":
-                name = "accepted"
-            return super().register(plugin, name)
+            return super().register(plugin, "accepted")
 
     dist = cast(importlib.metadata.Distribution, Distribution())
     monkeypatch.setattr(importlib.metadata, "distributions", lambda: (dist,))
