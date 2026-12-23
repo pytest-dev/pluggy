@@ -116,6 +116,9 @@ def test_set_blocked(pm: PluginManager) -> None:
     pm.set_blocked(name)
     assert pm.is_blocked(name)
     assert not pm.is_registered(a1)
+    assert not pm.is_registered(None)
+    assert pm.get_name(None) is None
+    assert pm.list_name_plugin() == []
     assert pm.get_plugins() == set()
 
     pm.set_blocked("somename")

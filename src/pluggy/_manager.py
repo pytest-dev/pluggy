@@ -410,7 +410,7 @@ class PluginManager:
 
     def is_registered(self, plugin: _Plugin) -> bool:
         """Return whether the plugin is already registered."""
-        return any(plugin == val for val in self._name2plugin.values())
+        return any(val is not None and plugin == val for val in self._name2plugin.values())
 
     def get_canonical_name(self, plugin: _Plugin) -> str:
         """Return a canonical name for a plugin object.
@@ -435,7 +435,7 @@ class PluginManager:
         """Return the name the plugin is registered under, or ``None`` if
         is isn't."""
         for name, val in self._name2plugin.items():
-            if plugin == val:
+            if val is not None and plugin == val:
                 return name
         return None
 
@@ -568,7 +568,7 @@ class PluginManager:
 
     def list_name_plugin(self) -> list[tuple[str, _Plugin]]:
         """Return a list of (name, plugin) pairs for all registered plugins."""
-        return list(self._name2plugin.items())
+        return [(name, plugin) for name, plugin in self._name2plugin.items() if plugin is not None]
 
     def get_hookcallers(self, plugin: _Plugin) -> list[HookCaller] | None:
         """Get all hook callers for the specified plugin.
