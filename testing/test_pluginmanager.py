@@ -1465,7 +1465,9 @@ def test_unregister_falsy_plugin(pm: PluginManager) -> None:
     assert pm.is_registered(plugin)
 
 
-def test_subset_hook_caller_excludes_plugins_registered_later(pm: PluginManager) -> None:
+def test_subset_hook_caller_excludes_plugins_registered_later(
+    pm: PluginManager,
+) -> None:
     class Spec:
         @hookspec
         def h(self):
