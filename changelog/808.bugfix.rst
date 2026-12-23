@@ -1,0 +1,1 @@
+``HookCaller.call_historic`` no longer keeps a reference to the caller's ``kwargs`` mapping, so mutating that mapping afterwards no longer changes what plugins registered later receive.
