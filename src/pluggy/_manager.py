@@ -61,6 +61,30 @@ def _instance_dict(obj: object) -> dict[str, Any]:
     return instance_dict if isinstance(instance_dict, dict) else {}
 
 
+def _getattr_static(obj: object, name: str) -> object:
+    """``inspect.getattr_static(obj, name, None)``, with fast paths.
+
+    For instances, only valid when ``name`` is not in the instance ``__dict__``.
+    """
+    objtype = type(obj)
+    if objtype is types.ModuleType:
+        if name.startswith("__"):
+            return inspect.getattr_static(obj, name, None)
+        # ModuleType and object define only dunders.
+        return obj.__dict__.get(name)
+    if objtype is type:
+        mro = obj.__mro__ + type.__mro__  # type: ignore[attr-defined]
+    elif type(objtype) is type and not isinstance(obj, (type, types.ModuleType)):
+        mro = objtype.__mro__
+    else:
+        # Custom metaclasses may shadow ``__mro__`` or ``__dict__``.
+        return inspect.getattr_static(obj, name, None)
+    for klass in mro:
+        if name in klass.__dict__:
+            return klass.__dict__[name]
+    return None
+
+
 def _static_hook_attr(
     obj: object, name: str
 ) -> tuple[object, Callable[..., object]] | None:
@@ -77,17 +101,18 @@ def _static_hook_attr(
     applied above it, the underlying function otherwise. ``function`` is bound
     exactly the way ``getattr()`` would have bound it.
     """
+    static: object = _ABSENT
     if not (inspect.isclass(obj) or inspect.ismodule(obj)):
         # Values stored on the instance itself -- in ``__dict__`` or in a
         # ``__slots__`` slot -- are handed out by ``getattr()`` as they are,
         # bypassing the descriptor protocol, so they must not be bound here.
         value = _instance_dict(obj).get(name, _ABSENT)
         if value is _ABSENT:
-            slot = inspect.getattr_static(obj, name, None)
-            if isinstance(slot, types.MemberDescriptorType):
+            static = _getattr_static(obj, name)
+            if isinstance(static, types.MemberDescriptorType):
                 # Reading a slot runs no user code.
                 try:
-                    value = slot.__get__(obj, type(obj))
+                    value = static.__get__(obj, type(obj))
                 except AttributeError:
                     value = _ABSENT
         if value is not _ABSENT:
@@ -97,7 +122,8 @@ def _static_hook_attr(
                 return value, value
             return None
 
-    static: object = inspect.getattr_static(obj, name, None)
+    if static is _ABSENT:
+        static = _getattr_static(obj, name)
     if isinstance(static, staticmethod):
         return static, static.__func__
     if isinstance(static, classmethod):
