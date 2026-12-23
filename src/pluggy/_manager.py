@@ -297,10 +297,9 @@ class PluginManager:
         config = self._read_hookimpl_configuration(plugin, name)
         if config is not None:
             return config
-        parse_hookimpl_opts = type(self).parse_hookimpl_opts
-        if parse_hookimpl_opts is PluginManager.parse_hookimpl_opts:
+        if type(self).parse_hookimpl_opts is PluginManager.parse_hookimpl_opts:
             return None
-        legacy = parse_hookimpl_opts(self, plugin, name)
+        legacy = self.parse_hookimpl_opts(plugin, name)
         if legacy is None:
             return None
         return hookimpl_config_from_mapping(legacy)
@@ -446,10 +445,9 @@ class PluginManager:
         config = self._read_hookspec_configuration(module_or_class, name)
         if config is not None:
             return config
-        parse_hookspec_opts = type(self).parse_hookspec_opts
-        if parse_hookspec_opts is PluginManager.parse_hookspec_opts:
+        if type(self).parse_hookspec_opts is PluginManager.parse_hookspec_opts:
             return None
-        legacy = parse_hookspec_opts(self, module_or_class, name)
+        legacy = self.parse_hookspec_opts(module_or_class, name)
         if legacy is None:
             return None
         return hookspec_config_from_mapping(legacy)

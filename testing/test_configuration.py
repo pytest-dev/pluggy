@@ -4,6 +4,8 @@ Tests for configuration classes.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from pluggy import HookimplConfiguration
@@ -230,6 +232,45 @@ class TestMappingShim:
         # without a modern configuration attribute.
         assert "marked" not in calls
         assert "unmarked" in calls
+
+    def test_parse_opts_overridden_as_staticmethod(self) -> None:
+        class StaticPluginManager(PluginManager):
+            @staticmethod
+            def parse_hookimpl_opts(plugin: object, name: str) -> Any:
+                return {"tryfirst": True} if name == "myhook" else None
+
+            @staticmethod
+            def parse_hookspec_opts(module_or_class: object, name: str) -> Any:
+                return {"firstresult": True} if name == "myhook" else None
+
+        self._check_unmarked_hook_is_registered(StaticPluginManager("test"))
+
+    def test_parse_opts_overridden_as_classmethod(self) -> None:
+        class ClassPluginManager(PluginManager):
+            @classmethod
+            def parse_hookimpl_opts(cls, plugin: object, name: str) -> Any:
+                return {"tryfirst": True} if name == "myhook" else None
+
+            @classmethod
+            def parse_hookspec_opts(cls, module_or_class: object, name: str) -> Any:
+                return {"firstresult": True} if name == "myhook" else None
+
+        self._check_unmarked_hook_is_registered(ClassPluginManager("test"))
+
+    @staticmethod
+    def _check_unmarked_hook_is_registered(pm: PluginManager) -> None:
+        class Spec:
+            def myhook(self) -> None: ...
+
+        class Plugin:
+            def myhook(self) -> int:
+                return 1
+
+        pm.add_hookspecs(Spec)
+        pm.register(Plugin())
+        assert pm.hook.myhook() == 1
+        (impl,) = pm.hook.myhook.get_hookimpls()
+        assert impl.tryfirst
 
 
 def test_markers_attach_configuration_objects() -> None:
