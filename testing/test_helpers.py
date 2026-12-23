@@ -281,3 +281,12 @@ def test_varnames_unresolvable_annotation() -> None:
         pass
 
     assert varnames(func_with_bad_annotation) == (("x", "y"), ())
+
+
+def test_varnames_partial() -> None:
+    from functools import partial
+
+    def callback(context, value, default=1):
+        return context, value, default
+
+    assert varnames(partial(callback, "demo")) == (("value",), ("default",))

@@ -742,6 +742,23 @@ def test_call_extra(pm: PluginManager) -> None:
     assert out == [10]
 
 
+def test_call_extra_partial_callback(pm: PluginManager) -> None:
+    from functools import partial
+
+    class Hooks:
+        @hookspec
+        def event(self, value):
+            pass
+
+    pm.add_hookspecs(Hooks)
+
+    def on_event(context, value):
+        return context, value
+
+    callback = partial(on_event, "demo")
+    assert pm.hook.event.call_extra([callback], {"value": 7}) == [("demo", 7)]
+
+
 def test_call_with_too_few_args(pm: PluginManager) -> None:
     class Hooks:
         @hookspec

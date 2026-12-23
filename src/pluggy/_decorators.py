@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from collections.abc import Mapping
+import functools
 import inspect
 import sys
 import types
@@ -264,6 +265,24 @@ def varnames(
         If ``True``, ``func`` was obtained from a :class:`staticmethod`, so its
         first parameter is never implicit, whatever its name.
     """
+    if isinstance(func, functools.partial):
+        try:
+            signature = inspect.signature(func)
+        except (TypeError, ValueError):
+            return (), ()
+        args = []
+        kwargs = []
+        for parameter in signature.parameters.values():
+            if parameter.kind in (
+                inspect.Parameter.POSITIONAL_ONLY,
+                inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            ):
+                if parameter.default is inspect.Parameter.empty:
+                    args.append(parameter.name)
+                else:
+                    kwargs.append(parameter.name)
+        return tuple(args), tuple(kwargs)
+
     is_bound = False
     if inspect.isclass(func):
         try:
