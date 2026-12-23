@@ -1,0 +1,5 @@
+Blocked names are no longer stored as ``None`` entries among the registered plugins.
+:meth:`PluginManager.list_name_plugin() <pluggy.PluginManager.list_name_plugin>` no longer returns ``(name, None)`` pairs for them, and
+:meth:`~pluggy.PluginManager.is_registered`, :meth:`~pluggy.PluginManager.get_name` and :meth:`~pluggy.PluginManager.get_hookcallers` no longer treat ``None`` as a registered plugin when a name is blocked.
+
+Code that unblocked a plugin by deleting its entry from the private ``_name2plugin`` mapping, as pytest did before 8.1, must use :meth:`PluginManager.unblock() <pluggy.PluginManager.unblock>` instead.

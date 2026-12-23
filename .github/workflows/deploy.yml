@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "*"
+      # Dev tags only set the version setuptools-scm derives for main.
+      - "!*.dev*"
 
 # Set permissions at the job level.
 permissions: {}
