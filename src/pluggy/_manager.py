@@ -195,8 +195,12 @@ class PluginManager:
         """
         if plugin is None:
             # Registering a `None` plugin causes problems (#731). However, some
-            # users are doing it, so can't error out (#749). Just ignore
-            # instead.
+            # users are doing it, so it is deprecated first (#749, #790).
+            warnings.warn(
+                "Registering None as a plugin is deprecated and will be an error.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
             return None
 
         plugin_name = name or self.get_canonical_name(plugin)
@@ -530,6 +534,15 @@ class PluginManager:
                 ):
                     continue
                 plugin = ep.load()
+                if plugin is None:
+                    warnings.warn(
+                        f"Entry point {ep.name!r} in group {group!r} of "
+                        f"{dist.metadata['name']} loads None instead of a plugin. "
+                        "This is deprecated and will be an error.",
+                        DeprecationWarning,
+                        stacklevel=2,
+                    )
+                    continue
                 plugin_name = self.register(plugin, name=ep.name)
                 if plugin_name is None:
                     continue
