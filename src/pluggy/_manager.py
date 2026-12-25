@@ -309,11 +309,16 @@ class PluginManager:
             if plugin is None:
                 return None
         else:
-            # Both given: hook callers are looked up by plugin but the registry
-            # entry is removed by name, so they must refer to the same plugin.
+            # Both given (or the name was derived from the plugin above):
+            # hook callers are looked up by plugin but the registry entry is
+            # removed by name, so they must refer to the same plugin.
+            # Registration, is_registered() and get_name() compare plugins
+            # by equality, so an equal but distinct plugin object counts as
+            # the registered plugin here as well; resolve to the registered
+            # object so its hook implementations are the ones removed.
             registered_plugin = self._name2plugin.get(name)
             registered_name = self.get_name(plugin)
-            if (registered_plugin is not None and registered_plugin is not plugin) or (
+            if (registered_plugin is not None and registered_plugin != plugin) or (
                 registered_name is not None and registered_name != name
             ):
                 raise ValueError(
@@ -321,6 +326,8 @@ class PluginManager:
                     f" (name is registered to {registered_plugin!r},"
                     f" plugin is registered as {registered_name!r})"
                 )
+            if registered_plugin is not None:
+                plugin = registered_plugin
 
         hookcallers = self.get_hookcallers(plugin)
         if hookcallers:
@@ -581,7 +588,9 @@ class PluginManager:
             return None
         hookcallers = []
         for hookcaller in self.hook.__dict__.values():
-            if any(impl.plugin is plugin for impl in hookcaller.get_hookimpls()):
+            # Equality, like get_name()/is_registered(): an equal but
+            # distinct plugin object refers to the registered plugin.
+            if any(impl.plugin == plugin for impl in hookcaller.get_hookimpls()):
                 hookcallers.append(hookcaller)
         return hookcallers
 
