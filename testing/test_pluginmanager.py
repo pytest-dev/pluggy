@@ -1441,6 +1441,41 @@ def test_unregister_plugin_and_name_must_agree(pm: PluginManager) -> None:
     assert not pm.is_registered(a)
 
 
+def test_unregister_equal_but_distinct_plugin(pm: PluginManager) -> None:
+    """Plugins are compared by equality, so unregistering an equal but
+    distinct object must unregister the registered plugin instead of
+    raising a "do not agree" error about a name the caller never gave.
+    """
+
+    class Plugin:
+        def __init__(self, tag: str) -> None:
+            self.tag = tag
+
+        def __eq__(self, other: object) -> bool:
+            return isinstance(other, Plugin) and self.tag == other.tag
+
+        def __hash__(self) -> int:
+            return hash(self.tag)
+
+        @hookimpl
+        def he_method1(self, arg):
+            return arg
+
+    registered = Plugin("a")
+    equal = Plugin("a")
+    pm.register(registered, "a")
+    assert pm.is_registered(equal)
+    assert pm.get_name(equal) == "a"
+    assert pm.get_hookcallers(equal)
+    assert pm.hook.he_method1(arg=1) == [1]
+
+    # Returns the registered object, and removes its hook implementations.
+    assert pm.unregister(equal) is registered
+    assert not pm.is_registered(registered)
+    assert pm.get_plugin("a") is None
+    assert pm.hook.he_method1(arg=1) == []
+
+
 def test_unregister_falsy_plugin(pm: PluginManager) -> None:
     class FalsyPlugin:
         def __len__(self) -> int:
