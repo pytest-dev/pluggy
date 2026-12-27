@@ -225,7 +225,10 @@ which has been appropriately marked.
 *hookimpls* are loaded from a plugin using the
 :py:meth:`~pluggy.PluginManager.register()` method:
 
-*hookimpls* must be hashable.
+Plugins must be hashable and compare by identity. Modules, classes and
+ordinary instances do, but a plain ``@dataclass`` compares by value. Use
+``@dataclass(eq=False)`` for a plugin class; registering plugins that compare by
+value is deprecated.
 
 .. code-block:: python
 

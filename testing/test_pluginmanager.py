@@ -2,10 +2,12 @@
 ``PluginManager`` unit and public API testing.
 """
 
+import dataclasses
 import importlib.metadata
 import types
 from typing import Any
 from typing import cast
+import warnings
 
 import pytest
 
@@ -22,11 +24,53 @@ hookimpl = HookimplMarker("example")
 
 def test_plugin_double_register(pm: PluginManager) -> None:
     """Registering the same plugin more then once isn't allowed"""
-    pm.register(42, name="abc")
+    plugin = object()
+    pm.register(plugin, name="abc")
     with pytest.raises(ValueError):
-        pm.register(42, name="abc")
+        pm.register(plugin, name="abc")
     with pytest.raises(ValueError):
-        pm.register(42, name="def")
+        pm.register(plugin, name="def")
+
+
+@pytest.mark.parametrize("options", [{}, {"frozen": True}, {"unsafe_hash": True}])
+def test_register_value_equality_is_deprecated(
+    pm: PluginManager, options: dict[str, bool]
+) -> None:
+    @dataclasses.dataclass(**options)
+    class Plugin:
+        @hookimpl
+        def he_method1(self):
+            return 1
+
+    with pytest.warns(DeprecationWarning, match=r"Plugin 'data' .*eq=False") as record:
+        assert pm.register(Plugin(), name="data") == "data"
+    assert [w.filename for w in record] == [__file__]
+    assert pm.hook.he_method1() == [1]
+
+
+def test_register_value_equality_as_error_changes_nothing(pm: PluginManager) -> None:
+    @dataclasses.dataclass
+    class Plugin:
+        pass
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(DeprecationWarning):
+            pm.register(Plugin(), name="data")
+    assert not pm.has_plugin("data")
+
+
+def test_register_identity_equality_does_not_warn(pm: PluginManager) -> None:
+    @dataclasses.dataclass(eq=False)
+    class Plugin:
+        pass
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        pm.register(Plugin(), name="one")
+        pm.register(Plugin(), name="two")
+        pm.register(Plugin, name="class")
+        pm.register(types, name="module")
 
 
 def test_register_ignores_none(pm: PluginManager) -> None:

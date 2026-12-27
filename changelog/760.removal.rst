@@ -1,0 +1,2 @@
+Registering a plugin that compares by value, such as an instance of a plain ``@dataclass``, is deprecated.
+Use ``@dataclass(eq=False)`` for plugin classes, or drop the custom ``__eq__``.
