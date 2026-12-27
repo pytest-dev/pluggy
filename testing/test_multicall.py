@@ -480,6 +480,7 @@ def test_suppress_inner_wrapper_teardown_exc() -> None:
         "m1 finish",
     ]
 
+
 def test_wrapper_teardown_raising_stop_iteration() -> None:
     @hookimpl(wrapper=True)
     def wrap() -> Generator[None, object, None]:

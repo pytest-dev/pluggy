@@ -1,2 +1,1 @@
 Fixed a wrapper raising ``StopIteration`` in teardown surfacing as ``RuntimeError``; the ``StopIteration`` is now unwrapped and its value used as the result.
-

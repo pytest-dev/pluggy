@@ -184,7 +184,6 @@ def _multicall(
                 teardown.close()
             except (StopIteration, RuntimeError) as si:
                 result, exception = _unwrap_teardown_exception(si, result)
-                pass
                 continue
             except BaseException as e:
                 exception = e
@@ -195,6 +194,7 @@ def _multicall(
         raise exception
     else:
         return result
+
 
 def _unwrap_teardown_exception(
     exc: BaseException, result: object
