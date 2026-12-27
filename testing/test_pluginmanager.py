@@ -902,11 +902,9 @@ def test_subset_hook_caller_late_registration(pm: PluginManager) -> None:
     assert hc() == [2, 3]
 
 
-def test_subset_hook_caller_unhashable_dataclass_plugin(
-    pm: PluginManager,
-) -> None:
-    """Unhashable dataclass plugins can be excluded, including when they
-    are registered after the subset caller is created (#840)."""
+def test_register_unhashable_dataclass_plugin(pm: PluginManager) -> None:
+    """Unhashable dataclass plugins can be registered, called, and
+    unregistered."""
 
     class Hooks:
         @hookspec
@@ -923,32 +921,17 @@ def test_subset_hook_caller_unhashable_dataclass_plugin(
         def he_method1(self):
             return self.value
 
-    class OtherPlugin:
-        @hookimpl
-        def he_method1(self):
-            return 2
-
     data_plugin = DataPlugin()
-    other_plugin = OtherPlugin()
     with pytest.raises(TypeError, match="unhashable"):
         hash(data_plugin)
 
-    pm.register(other_plugin)
-    hc = pm.subset_hook_caller("he_method1", [data_plugin])
     pm.register(data_plugin)
-    assert hc() == [2]
+    assert pm.is_registered(data_plugin)
+    assert pm.hook.he_method1() == [1]
 
-    # Excluding a different plugin must not fail merely because a
-    # registered implementing plugin is unhashable.
-    hc = pm.subset_hook_caller("he_method1", [other_plugin])
-    assert hc() == [1]
-
-    # The already-registered dataclass plugin can also be excluded
-    # directly, and unregistration still works.
-    hc = pm.subset_hook_caller("he_method1", [data_plugin])
-    assert hc() == [2]
     pm.unregister(data_plugin)
-    assert pm.hook.he_method1() == [2]
+    assert not pm.is_registered(data_plugin)
+    assert pm.hook.he_method1() == []
 
 
 def test_subset_hook_caller_registered_non_implementing_shortcut(

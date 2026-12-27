@@ -670,87 +670,21 @@ class PluginManager:
         """Return a proxy :class:`~pluggy.HookCaller` for the named hook which
         calls all registered plugins except the ones from remove_plugins."""
         orig: HookCaller = getattr(self.hook, name)
-        remove_list = list(remove_plugins)
-        # Split hashable and unhashable plugins. The common, hashable path
-        # stays set-based and O(1) per plugin. Unhashable plugins (for
-        # example, a non-frozen dataclass) use the equality semantics of
-        # is_registered() instead.
-        unhashable_to_remove: list[_Plugin] = []
-        try:
-            hashable_to_remove = set(remove_list)
-        except TypeError:
-            hashable_to_remove = set()
-            for plugin in remove_list:
-                try:
-                    hash(plugin)
-                except TypeError:
-                    if plugin not in unhashable_to_remove:
-                        unhashable_to_remove.append(plugin)
-                else:
-                    hashable_to_remove.add(plugin)
-
-        # Plugins which are not registered yet may implement the hook once
-        # they are registered, so they must stay in the removal collection
-        # (#840).
-        unregistered_hashable = hashable_to_remove - self._registered_plugins
-        unregistered_unhashable = [
-            plugin for plugin in unhashable_to_remove if not self.is_registered(plugin)
-        ]
-
+        plugins_to_remove = set(remove_plugins)
         # Optimization: discard registered plugins to remove which don't
-        # actually implement the hook, to make checks faster. Do not build
-        # a set of hookimpl plugins: an implementing plugin may itself be
-        # unhashable, even when it is not being removed.
-        implementing_hashable: set[_Plugin] = set()
-        implementing_unhashable: list[_Plugin] = []
-        if not unhashable_to_remove:
-            try:
-                implementing_hashable = hashable_to_remove.intersection(
-                    hookimpl.plugin for hookimpl in orig._hookimpls
-                )
-            except TypeError:
-                # An implementing plugin is unhashable; use the equality
-                # loop below instead.
-                implementing_hashable = set()
-            else:
-                final_hashable = implementing_hashable | unregistered_hashable
-                if not final_hashable:
-                    return orig
-                return _SubsetHookCaller(orig, final_hashable)
-        for hookimpl in orig._hookimpls:
-            plugin = hookimpl.plugin
-            try:
-                if plugin in hashable_to_remove:
-                    implementing_hashable.add(plugin)
-            except TypeError:
-                if (
-                    plugin in unhashable_to_remove
-                    or any(plugin == removed for removed in hashable_to_remove)
-                ) and plugin not in implementing_unhashable:
-                    implementing_unhashable.append(plugin)
-            # An unhashable removal entry may compare equal to a
-            # hashable implementing plugin.
-            if (
-                unhashable_to_remove
-                and plugin in unhashable_to_remove
-                and plugin not in implementing_unhashable
-            ):
-                implementing_unhashable.append(plugin)
-
-        final_hashable = implementing_hashable | unregistered_hashable
-        final_unhashable = implementing_unhashable + [
-            plugin
-            for plugin in unregistered_unhashable
-            if plugin not in implementing_unhashable
-        ]
-        # Optimization: if none of the plugins to remove actually implement
-        # the hook and none may do so after late registration, avoid the
-        # subset hook caller overhead.
-        if not final_hashable and not final_unhashable:
+        # actually implement the hook, to make checks faster. Keep
+        # unregistered plugins, so they are still excluded if they are
+        # registered later.
+        unregistered_plugins = plugins_to_remove - self._registered_plugins
+        plugins_to_remove.intersection_update(
+            hookimpl.plugin for hookimpl in orig._hookimpls
+        )
+        plugins_to_remove.update(unregistered_plugins)
+        # Optimization: if there are no plugins to remove, avoid the subset
+        # hook caller overhead.
+        if not plugins_to_remove:
             return orig
-        if final_unhashable:
-            return _SubsetHookCaller(orig, [*final_hashable, *final_unhashable])
-        return _SubsetHookCaller(orig, final_hashable)
+        return _SubsetHookCaller(orig, plugins_to_remove)
 
 
 def _formatdef(func: Callable[..., object]) -> str:

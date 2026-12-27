@@ -296,11 +296,7 @@ class _SubsetHookCaller(HookCaller):
         "_remove_plugins",
     )
 
-    def __init__(
-        self,
-        orig: HookCaller,
-        remove_plugins: AbstractSet[_Plugin] | Sequence[_Plugin],
-    ) -> None:
+    def __init__(self, orig: HookCaller, remove_plugins: AbstractSet[_Plugin]) -> None:
         self._orig = orig
         self._remove_plugins = remove_plugins
         self.name = orig.name  # type: ignore[misc]
@@ -309,17 +305,10 @@ class _SubsetHookCaller(HookCaller):
     @property  # type: ignore[misc]
     def _hookimpls(self) -> list[HookImpl]:
         return [
-            impl for impl in self._orig._hookimpls if not self._is_removed(impl.plugin)
+            impl
+            for impl in self._orig._hookimpls
+            if impl.plugin not in self._remove_plugins
         ]
-
-    def _is_removed(self, plugin: _Plugin) -> bool:
-        try:
-            return plugin in self._remove_plugins
-        except TypeError:
-            # Unhashable plugins (for example, a non-frozen dataclass)
-            # cannot be looked up in a set. Fall back to the equality
-            # semantics used by the rest of PluginManager.
-            return any(plugin == removed for removed in self._remove_plugins)
 
     @property
     def spec(self) -> HookSpec | None:  # type: ignore[override]
