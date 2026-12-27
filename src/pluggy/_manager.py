@@ -728,11 +728,14 @@ class PluginManager:
                     or any(plugin == removed for removed in hashable_to_remove)
                 ) and plugin not in implementing_unhashable:
                     implementing_unhashable.append(plugin)
-            if unhashable_to_remove and plugin in unhashable_to_remove:
-                # An unhashable removal entry may compare equal to a
-                # hashable implementing plugin.
-                if plugin not in implementing_unhashable:
-                    implementing_unhashable.append(plugin)
+            # An unhashable removal entry may compare equal to a
+            # hashable implementing plugin.
+            if (
+                unhashable_to_remove
+                and plugin in unhashable_to_remove
+                and plugin not in implementing_unhashable
+            ):
+                implementing_unhashable.append(plugin)
 
         final_hashable = implementing_hashable | unregistered_hashable
         final_unhashable = implementing_unhashable + [
