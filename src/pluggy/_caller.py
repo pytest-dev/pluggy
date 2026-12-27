@@ -309,9 +309,7 @@ class _SubsetHookCaller(HookCaller):
     @property  # type: ignore[misc]
     def _hookimpls(self) -> list[HookImpl]:
         return [
-            impl
-            for impl in self._orig._hookimpls
-            if not self._is_removed(impl.plugin)
+            impl for impl in self._orig._hookimpls if not self._is_removed(impl.plugin)
         ]
 
     def _is_removed(self, plugin: _Plugin) -> bool:

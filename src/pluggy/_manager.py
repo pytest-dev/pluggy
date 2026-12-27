@@ -694,9 +694,7 @@ class PluginManager:
         # (#840).
         unregistered_hashable = hashable_to_remove - self._registered_plugins
         unregistered_unhashable = [
-            plugin
-            for plugin in unhashable_to_remove
-            if not self.is_registered(plugin)
+            plugin for plugin in unhashable_to_remove if not self.is_registered(plugin)
         ]
 
         # Optimization: discard registered plugins to remove which don't
@@ -748,9 +746,7 @@ class PluginManager:
         if not final_hashable and not final_unhashable:
             return orig
         if final_unhashable:
-            return _SubsetHookCaller(
-                orig, [*final_hashable, *final_unhashable]
-            )
+            return _SubsetHookCaller(orig, [*final_hashable, *final_unhashable])
         return _SubsetHookCaller(orig, final_hashable)
 
 
