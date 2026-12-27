@@ -24,15 +24,13 @@ from ._warnings import PluggyTeardownRaisedWarning
 Teardown: TypeAlias = Generator[None, object, object]
 
 
-def run_old_style_hookwrapper(
+def _run_old_style_hookwrapper(
     hook_impl: HookImpl,
     hook_name: str,
     args: Sequence[object],
     kwargs: Mapping[str, object] | None,
-) -> Teardown:
-    """
-    backward compatibility wrapper to run a old style hookwrapper as a wrapper
-    """
+) -> Generator[None, object, Result[object]]:
+    """Run an old-style hookwrapper and return its Result directly."""
     if kwargs is None:
         res = hook_impl.function(*args)
     else:
@@ -61,6 +59,19 @@ def run_old_style_hookwrapper(
         _raise_wrapfail(teardown, "has second yield")
     finally:
         teardown.close()
+    return result
+
+
+def run_old_style_hookwrapper(
+    hook_impl: HookImpl,
+    hook_name: str,
+    args: Sequence[object],
+    kwargs: Mapping[str, object] | None,
+) -> Teardown:
+    """
+    backward compatibility wrapper to run a old style hookwrapper as a wrapper
+    """
+    result = yield from _run_old_style_hookwrapper(hook_impl, hook_name, args, kwargs)
     return result.get_result()
 
 
@@ -100,7 +111,7 @@ def _multicall(
     __tracebackhide__ = True
     results: list[object] = []
     exception = None
-    teardowns: list[Teardown] = []
+    teardowns: list[tuple[Teardown, bool]] = []
     try:  # run impl and wrapper setup functions in a loop
         for hook_impl in reversed(hook_impls):
             try:
@@ -119,12 +130,10 @@ def _multicall(
                 ) from e
 
             if hook_impl.hookwrapper:
-                function_gen = run_old_style_hookwrapper(
-                    hook_impl, hook_name, args, kwargs
-                )
+                old_gen = _run_old_style_hookwrapper(hook_impl, hook_name, args, kwargs)
 
-                next(function_gen)  # first yield
-                teardowns.append(function_gen)
+                next(old_gen)  # first yield
+                teardowns.append((old_gen, True))
 
             elif hook_impl.wrapper:
                 if kwargs is None:
@@ -141,7 +150,7 @@ def _multicall(
                     next(function_gen)  # first yield
                 except StopIteration:
                     _raise_wrapfail(function_gen, "did not yield")
-                teardowns.append(function_gen)
+                teardowns.append((function_gen, False))
             else:
                 if kwargs is None:
                     res = hook_impl.function(*args)
@@ -160,7 +169,7 @@ def _multicall(
             result = results
 
         # run all wrapper post-yield blocks
-        for teardown in reversed(teardowns):
+        for teardown, is_old_style in reversed(teardowns):
             try:
                 if exception is not None:
                     try:
@@ -183,8 +192,18 @@ def _multicall(
                 # Note: close() may raise if generator handles GeneratorExit.
                 teardown.close()
             except StopIteration as si:
-                result = si.value
-                exception = None
+                if is_old_style:
+                    res_obj = cast(Result[object], si.value)
+                    if res_obj._exception is not None:
+                        exception = res_obj._exception.with_traceback(
+                            res_obj._traceback
+                        )
+                    else:
+                        result = res_obj._result
+                        exception = None
+                else:
+                    result = si.value
+                    exception = None
                 continue
             except BaseException as e:
                 exception = e

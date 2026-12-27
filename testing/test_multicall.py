@@ -443,6 +443,34 @@ def test_wrapper_stopiteration_passtrough(has_hookwrapper: bool) -> None:
     assert out == ["wrap", "stop", "wrap done", "finally"]
 
 
+def test_hookwrapper_force_stopiteration() -> None:
+    @hookimpl
+    def impl():
+        return 42
+
+    @hookimpl(hookwrapper=True)
+    def wrap():
+        outcome = yield
+        outcome.force_exception(StopIteration("forced"))
+
+    with pytest.raises(StopIteration, match="forced"):
+        MC([impl, wrap], {})
+
+
+def test_hookwrapper_force_stopiteration_over_exception() -> None:
+    @hookimpl
+    def impl():
+        raise ValueError("inner")
+
+    @hookimpl(hookwrapper=True)
+    def wrap():
+        outcome = yield
+        outcome.force_exception(StopIteration("replaced"))
+
+    with pytest.raises(StopIteration, match="replaced"):
+        MC([impl, wrap], {})
+
+
 def test_suppress_inner_wrapper_teardown_exc() -> None:
     out = []
 
