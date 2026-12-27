@@ -182,9 +182,9 @@ def _multicall(
                 # Try to force finalizers otherwise postponed till GC action.
                 # Note: close() may raise if generator handles GeneratorExit.
                 teardown.close()
-            except StopIteration as si:
-                result = si.value
-                exception = None
+            except (StopIteration, RuntimeError) as si:
+                result, exception = _unwrap_teardown_exception(si, result)
+                pass
                 continue
             except BaseException as e:
                 exception = e
@@ -195,3 +195,13 @@ def _multicall(
         raise exception
     else:
         return result
+
+def _unwrap_teardown_exception(
+    exc: BaseException, result: object
+) -> tuple[object, BaseException | None]:
+    if isinstance(exc, StopIteration):
+        return exc.value, None
+    cause = exc.__cause__
+    if isinstance(exc, RuntimeError) and isinstance(cause, StopIteration):
+        return cause.value, None
+    return result, exc
