@@ -479,3 +479,29 @@ def test_suppress_inner_wrapper_teardown_exc() -> None:
         "m2 suppress",
         "m1 finish",
     ]
+
+def test_wrapper_teardown_raising_stop_iteration() -> None:
+    @hookimpl(wrapper=True)
+    def wrap() -> Generator[None, object, None]:
+        yield
+        raise StopIteration(42)
+
+    @hookimpl
+    def impl() -> int:
+        return 2
+
+    assert MC([wrap, impl], {}) == 42
+
+
+def test_wrapper_teardown_raising_runtime_error() -> None:
+    @hookimpl(wrapper=True)
+    def wrap() -> Generator[None, object, None]:
+        yield
+        raise RuntimeError("boom")
+
+    @hookimpl
+    def impl() -> int:
+        return 2
+
+    with pytest.raises(RuntimeError, match="boom"):
+        MC([wrap, impl], {})
