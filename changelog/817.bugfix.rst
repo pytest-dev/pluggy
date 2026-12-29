@@ -1,0 +1,1 @@
+Fix ``HookCaller.call_extra`` when given a ``functools.partial`` callback.

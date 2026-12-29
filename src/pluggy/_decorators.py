@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from collections.abc import Mapping
+from functools import partial
 import inspect
 import sys
 import types
@@ -265,6 +266,13 @@ def varnames(
         first parameter is never implicit, whatever its name.
     """
     is_bound = False
+    partial_args: tuple[object, ...] = ()
+    partial_keywords: frozenset[str] = frozenset()
+    if isinstance(func, partial):
+        partial_args = func.args
+        partial_keywords = frozenset((func.keywords or {}).keys())
+        func = func.func
+
     if inspect.isclass(func):
         try:
             func = func.__init__
@@ -294,16 +302,26 @@ def varnames(
     except AttributeError:  # pragma: no cover
         return (), ()
 
-    # Get positional argument names (positional-only + positional-or-keyword)
-    args: tuple[str, ...] = code.co_varnames[: code.co_argcount]
+    # Get positional argument names (positional-only + positional-or-keyword).
+    positional_names = list(code.co_varnames[: code.co_argcount])
+    default_names = (
+        set(positional_names[-len(defaults) :]) if defaults else set()
+    )
 
-    # Determine which args have defaults
-    kwargs: tuple[str, ...]
-    if defaults:
-        index = -len(defaults)
-        args, kwargs = args[:index], args[index:]
+    # A partial applied to a bound method starts after the implicit instance
+    # argument. Keep that argument in the list so the normal method handling
+    # below can remove it.
+    if is_bound:
+        positional_names = positional_names[:1] + positional_names[
+            1 + len(partial_args) :
+        ]
     else:
-        kwargs = ()
+        positional_names = positional_names[len(partial_args) :]
+    positional_names = [
+        name for name in positional_names if name not in partial_keywords
+    ]
+    args = tuple(name for name in positional_names if name not in default_names)
+    kwargs = tuple(name for name in positional_names if name in default_names)
 
     # Strip implicit instance/class arg.
     # Check if this looks like a method defined in a class by examining the
