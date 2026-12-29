@@ -304,17 +304,15 @@ def varnames(
 
     # Get positional argument names (positional-only + positional-or-keyword).
     positional_names = list(code.co_varnames[: code.co_argcount])
-    default_names = (
-        set(positional_names[-len(defaults) :]) if defaults else set()
-    )
+    default_names = set(positional_names[-len(defaults) :]) if defaults else set()
 
     # A partial applied to a bound method starts after the implicit instance
     # argument. Keep that argument in the list so the normal method handling
     # below can remove it.
     if is_bound:
-        positional_names = positional_names[:1] + positional_names[
-            1 + len(partial_args) :
-        ]
+        positional_names = (
+            positional_names[:1] + positional_names[1 + len(partial_args) :]
+        )
     else:
         positional_names = positional_names[len(partial_args) :]
     positional_names = [
