@@ -30,7 +30,7 @@ def test_plugin_double_register(pm: PluginManager) -> None:
 
 
 def test_register_ignores_none(pm: PluginManager) -> None:
-    """``None`` collides with the blocked-name sentinel and must be ignored."""
+    """Users register ``None`` (#749), but lookups return it for "not found"."""
     assert pm.register(None) is None
     assert pm.get_plugins() == set()
     assert not pm.is_registered(None)
@@ -131,6 +131,44 @@ def test_set_blocked(pm: PluginManager) -> None:
     assert not pm.is_blocked("somename")
     assert not pm.unblock("somename")
     assert pm.register(A(), "somename")
+
+
+def test_blocked_name_is_not_a_plugin(pm: PluginManager) -> None:
+    class A:
+        pass
+
+    plugin = A()
+    pm.register(plugin, "real")
+    pm.set_blocked("blocked")
+
+    assert pm.list_name_plugin() == [("real", plugin)]
+    assert pm.get_plugins() == {plugin}
+    assert pm.get_plugin("blocked") is None
+    assert not pm.has_plugin("blocked")
+    assert not pm.is_registered(None)
+    assert pm.get_name(None) is None
+    assert pm.get_hookcallers(None) is None
+
+
+def test_block_registered_plugin_and_reregister(he_pm: PluginManager) -> None:
+    class Plugin:
+        @hookimpl
+        def he_method1(self, arg: int) -> int:
+            return arg
+
+    plugin = Plugin()
+    he_pm.register(plugin, "name")
+    assert he_pm.hook.he_method1(arg=1) == [1]
+
+    he_pm.set_blocked("name")
+    assert he_pm.list_name_plugin() == []
+    assert he_pm.register(plugin, "name") is None
+    assert he_pm.hook.he_method1(arg=1) == []
+
+    assert he_pm.unblock("name")
+    assert he_pm.register(plugin, "name") == "name"
+    assert he_pm.list_name_plugin() == [("name", plugin)]
+    assert he_pm.hook.he_method1(arg=1) == [1]
 
 
 def test_register_ignores_properties(he_pm: PluginManager) -> None:
