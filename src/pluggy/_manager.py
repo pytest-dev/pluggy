@@ -192,6 +192,10 @@ class PluginManager:
             ``None``.
 
         If the plugin is already registered, raises a :exc:`ValueError`.
+
+        .. deprecated:: 1.8
+            Plugins whose type compares by value, such as a plain
+            ``@dataclass``. Use ``@dataclass(eq=False)`` instead.
         """
         if plugin is None:
             # Registering a `None` plugin causes problems (#731). However, some
@@ -213,6 +217,18 @@ class PluginManager:
             raise ValueError(
                 "Plugin already registered under a different name: "
                 f"{plugin_name}={plugin}\n{self._name2plugin}"
+            )
+
+        plugin_type = type(plugin)
+        if plugin_type.__eq__ is not object.__eq__:
+            warnings.warn(
+                f"Plugin {plugin_name!r} is an instance of "
+                f"{plugin_type.__module__}.{plugin_type.__qualname__}, which "
+                "defines __eq__. Plugins must compare by identity, registering "
+                "others is deprecated and will be an error. "
+                "For dataclasses, use @dataclass(eq=False).",
+                DeprecationWarning,
+                stacklevel=2,
             )
 
         # Validate every hookimpl before changing any state, so a plugin that
