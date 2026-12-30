@@ -40,6 +40,23 @@ repos:
         files: ^(HOWTORELEASE.rst|README.rst)$
         language: python
         additional_dependencies: [pygments, restructuredtext_lint]
+    # Run with: pre-commit run --hook-stage manual pylint -a
+    -   id: pylint
+        name: pylint
+        # Pylint needs everything the checked files import. uv reads it from
+        # where it is already declared, --with is for what is left.
+        entry: >-
+          uv run --frozen --group testing
+          --with-requirements docs/requirements.txt
+          --with-requirements downstream/run_downstream.py
+          --with colorama --with gitpython --with setuptools
+          --with pylint==4.2.1
+          pylint
+        language: unsupported
+        types: [python]
+        args: ["-rn", "-sn", "--fail-on=I", "--enable-all-extensions"]
+        require_serial: true
+        stages: [manual]
 -   repo: https://github.com/pre-commit/mirrors-mypy
     rev: v2.5.0
     hooks:

@@ -12,7 +12,8 @@ __all__ = [
     "PluginManager",
     "PluginValidationError",
     "Result",
-    "__version__",
+    # Served by the module level __getattr__ below.
+    "__version__",  # pylint: disable=undefined-all-variable
 ]
 from ._hooks import HookCaller
 from ._hooks import HookImpl
