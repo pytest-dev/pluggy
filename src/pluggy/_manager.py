@@ -313,6 +313,8 @@ class PluginManager:
             # entry is removed by name, so they must refer to the same plugin.
             registered_plugin = self._name2plugin.get(name)
             registered_name = self.get_name(plugin)
+            if registered_name is None and name not in self._name2plugin:
+                raise ValueError("plugin is not registered")
             if (registered_plugin is not None and registered_plugin is not plugin) or (
                 registered_name is not None and registered_name != name
             ):

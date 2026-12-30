@@ -1,0 +1,2 @@
+:meth:`PluginManager.unregister() <pluggy.PluginManager.unregister>` now raises :exc:`ValueError` when both ``plugin`` and ``name`` are given and neither is registered.
+It previously fell through its argument checks and returned the plugin, as though it had unregistered something that was never registered.

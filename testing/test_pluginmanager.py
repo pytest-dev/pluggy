@@ -1429,6 +1429,9 @@ def test_unregister_plugin_and_name_must_agree(pm: PluginManager) -> None:
     # Plugin not registered, name belongs to another plugin.
     with pytest.raises(ValueError, match="do not agree"):
         pm.unregister(c, "b")
+    # Neither the plugin nor the name is registered.
+    with pytest.raises(ValueError, match="not registered"):
+        pm.unregister(c, "unknown")
     # Plugin registered, name unknown.
     with pytest.raises(ValueError, match="do not agree"):
         pm.unregister(a, "unknown")
