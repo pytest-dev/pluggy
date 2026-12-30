@@ -6,6 +6,7 @@ import importlib.metadata
 import types
 from typing import Any
 from typing import cast
+from typing import ClassVar
 
 import pytest
 
@@ -29,11 +30,14 @@ def test_plugin_double_register(pm: PluginManager) -> None:
         pm.register(42, name="def")
 
 
-def test_register_ignores_none(pm: PluginManager) -> None:
+def test_register_none_is_deprecated(pm: PluginManager) -> None:
     """``None`` collides with the blocked-name sentinel and must be ignored."""
-    assert pm.register(None) is None
+    with pytest.warns(DeprecationWarning, match="Registering None") as record:
+        assert pm.register(None, name="none") is None
+    assert record[0].filename == __file__
     assert pm.get_plugins() == set()
     assert not pm.is_registered(None)
+    assert not pm.is_blocked("none")
 
 
 def test_pm(pm: PluginManager) -> None:
@@ -1048,6 +1052,7 @@ def test_load_setuptools_ignores_declined_plugins(
     accepted = object()
 
     class Distribution:
+        metadata: ClassVar = {"name": "example-dist"}
         entry_points = (
             EntryPoint("none-plugin", None),
             EntryPoint("declined", object()),
@@ -1058,15 +1063,17 @@ def test_load_setuptools_ignores_declined_plugins(
         def register(self, plugin: object, name: str | None = None) -> str | None:
             if name == "declined":
                 return None
-            if name == "renamed":
-                name = "accepted"
-            return super().register(plugin, name)
+            return super().register(plugin, "accepted")
 
     dist = cast(importlib.metadata.Distribution, Distribution())
     monkeypatch.setattr(importlib.metadata, "distributions", lambda: (dist,))
     pm = DecliningPluginManager("example")
 
-    assert pm.load_setuptools_entrypoints("hello") == 1
+    with pytest.warns(
+        DeprecationWarning, match="'none-plugin' in group 'hello' of example-dist"
+    ) as record:
+        assert pm.load_setuptools_entrypoints("hello") == 1
+    assert [w.filename for w in record] == [__file__]
     assert pm.list_plugin_distributions() == [(accepted, dist)]
 
 

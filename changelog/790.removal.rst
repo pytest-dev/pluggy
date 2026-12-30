@@ -1,0 +1,2 @@
+Passing ``None`` as a plugin to :meth:`PluginManager.register() <pluggy.PluginManager.register>` is deprecated.
+:meth:`~pluggy.PluginManager.load_setuptools_entrypoints` gives the same warning for an entry point that loads ``None``, naming the entry point and its distribution.
