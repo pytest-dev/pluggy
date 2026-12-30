@@ -1,0 +1,1 @@
+:meth:`PluginManager.subset_hook_caller` now also excludes plugins which are only registered after the subset hook caller is created (`#840 <https://github.com/pytest-dev/pluggy/issues/840>`_).

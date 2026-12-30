@@ -2,6 +2,7 @@
 ``PluginManager`` unit and public API testing.
 """
 
+import dataclasses
 import importlib.metadata
 import types
 from typing import Any
@@ -848,6 +849,119 @@ def test_subset_hook_caller_with_specname(pm: PluginManager) -> None:
 
     hc = pm.subset_hook_caller("he_method1", remove_plugins=[plugin1])
     assert hc() == [2]
+
+
+def test_subset_hook_caller_late_registration(pm: PluginManager) -> None:
+    """Plugins excluded before they are registered stay excluded (#840)."""
+
+    class Hooks:
+        @hookspec
+        def he_method1(self):
+            pass
+
+    pm.add_hookspecs(Hooks)
+
+    class Plugin1:
+        @hookimpl
+        def he_method1(self):
+            return 1
+
+    class Plugin2:
+        @hookimpl(specname="he_method1")
+        def alias(self):
+            return 2
+
+    class Plugin3:
+        @hookimpl
+        def he_method1(self):
+            return 3
+
+    plugin1, plugin2, plugin3 = Plugin1(), Plugin2(), Plugin3()
+    pm.register(plugin3)
+
+    # Neither plugin1 nor plugin2 is registered yet when the subset
+    # caller is created; registering them afterwards must not let
+    # them through, including via specname.
+    hc = pm.subset_hook_caller("he_method1", [plugin1, plugin2])
+    pm.register(plugin1)
+    pm.register(plugin2)
+    assert hc() == [3]
+
+    # Unregistering and re-registering an excluded plugin keeps it
+    # excluded.
+    pm.unregister(plugin1)
+    pm.register(plugin1)
+    assert hc() == [3]
+
+    # A subset caller created while the plugin is unregistered (after
+    # having been registered before) also excludes it once it is
+    # registered again.
+    pm.unregister(plugin1)
+    hc = pm.subset_hook_caller("he_method1", [plugin1])
+    pm.register(plugin1)
+    assert hc() == [2, 3]
+
+
+def test_register_unhashable_dataclass_plugin(pm: PluginManager) -> None:
+    """Unhashable dataclass plugins can be registered, called, and
+    unregistered."""
+
+    class Hooks:
+        @hookspec
+        def he_method1(self):
+            pass
+
+    pm.add_hookspecs(Hooks)
+
+    @dataclasses.dataclass
+    class DataPlugin:
+        value: int = 1
+
+        @hookimpl
+        def he_method1(self):
+            return self.value
+
+    data_plugin = DataPlugin()
+    with pytest.raises(TypeError, match="unhashable"):
+        hash(data_plugin)
+
+    pm.register(data_plugin)
+    assert pm.is_registered(data_plugin)
+    assert pm.hook.he_method1() == [1]
+
+    pm.unregister(data_plugin)
+    assert not pm.is_registered(data_plugin)
+    assert pm.hook.he_method1() == []
+
+
+def test_subset_hook_caller_registered_non_implementing_shortcut(
+    pm: PluginManager,
+) -> None:
+    """Registered plugins which do not implement the hook keep the
+    plain hook caller, avoiding subset overhead on hot paths."""
+
+    class Hooks:
+        @hookspec
+        def he_method1(self):
+            pass
+
+    pm.add_hookspecs(Hooks)
+
+    class Plugin1:
+        @hookimpl
+        def he_method1(self):
+            return 1
+
+    class PluginNo:
+        pass
+
+    plugin1, plugin_no = Plugin1(), PluginNo()
+    pm.register(plugin1)
+    pm.register(plugin_no)
+
+    hc = pm.subset_hook_caller("he_method1", [plugin_no])
+    assert hc is pm.hook.he_method1
+    assert hc() == [1]
 
 
 def test_get_hookimpls(pm: PluginManager) -> None:
