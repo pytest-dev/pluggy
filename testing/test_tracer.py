@@ -210,6 +210,28 @@ def test_tracing_impostor_value_is_traced_as_itself(
     ]
 
 
+@pytest.mark.parametrize("fail_on_finish", [False, True], ids=["start", "finish"])
+def test_tracing_restores_indent_when_writer_raises(
+    pm: PluginManager, fail_on_finish: bool
+) -> None:
+    trace_out = echo_pm(pm)
+
+    def failing_writer(message: str) -> None:
+        if message.lstrip().startswith("finish ") == fail_on_finish:
+            raise BrokenPipeError("trace writer failed")
+
+    pm.trace.root.setwriter(failing_writer)
+    with pytest.raises(BrokenPipeError, match="trace writer failed"):
+        pm.hook.echo(value=1)
+
+    pm.trace.root.setwriter(trace_out.append)
+    assert pm.hook.echo(value=2) == 2
+    assert trace_out == [
+        "  echo [hook]\n      value: 2\n",
+        "  finish echo --> 2 [hook]\n",
+    ]
+
+
 def test_tracing_dict_result_is_not_read_as_arguments(pm: PluginManager) -> None:
     trace_out = echo_pm(pm)
     assert pm.hook.echo(value={"a": 1}) == {"a": 1}

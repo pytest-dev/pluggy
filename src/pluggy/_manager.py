@@ -633,7 +633,11 @@ class PluginManager:
             hook_name: str, methods: Sequence[HookImpl], kwargs: Mapping[str, object]
         ) -> None:
             hooktrace.root.indent += 1
-            hooktrace(hook_name, kwargs)
+            try:
+                hooktrace(hook_name, kwargs)
+            except BaseException:
+                hooktrace.root.indent -= 1
+                raise
 
         def after(
             outcome: Result[object],
@@ -641,11 +645,13 @@ class PluginManager:
             methods: Sequence[HookImpl],
             kwargs: Mapping[str, object],
         ) -> None:
-            if outcome.exception is None:
-                # The trailing {} ends the message: without it a dict result
-                # would be listed as if it were the call's arguments.
-                hooktrace("finish", hook_name, "-->", outcome.get_result(), {})
-            hooktrace.root.indent -= 1
+            try:
+                if outcome.exception is None:
+                    # The trailing {} ends the message: without it a dict result
+                    # would be listed as if it were the call's arguments.
+                    hooktrace("finish", hook_name, "-->", outcome.get_result(), {})
+            finally:
+                hooktrace.root.indent -= 1
 
         return self.add_hookcall_monitoring(before, after)
 
