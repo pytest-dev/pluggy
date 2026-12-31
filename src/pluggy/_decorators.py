@@ -213,6 +213,10 @@ class HookimplMarker:
         """
 
         def setattr_hookimpl_opts(func: _F) -> _F:
+            if tryfirst and trylast:
+                raise ValueError(
+                    "The tryfirst=True and trylast=True options are mutually exclusive"
+                )
             opts: HookimplOpts = {
                 "wrapper": wrapper,
                 "hookwrapper": hookwrapper,
