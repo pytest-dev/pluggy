@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from collections.abc import Mapping
+import functools
 import inspect
 import sys
 import types
@@ -264,6 +265,26 @@ def varnames(
         If ``True``, ``func`` was obtained from a :class:`staticmethod`, so its
         first parameter is never implicit, whatever its name.
     """
+    if isinstance(func, functools.partial):
+        # Bind the partial's arguments against the wrapped callable's
+        # parameters: the partial's own __call__ has no inspectable code.
+        bound_args, bound_kwargs = varnames(func.func)
+        required = list(bound_args)
+        optional = list(bound_kwargs)
+        positional = list(func.args)
+        while positional and (required or optional):
+            if required:
+                required.pop(0)
+            else:
+                optional.pop(0)
+            positional.pop(0)
+        for name in func.keywords or {}:
+            if name in required:
+                required.remove(name)
+            elif name in optional:
+                optional.remove(name)
+        return tuple(required), tuple(optional)
+
     is_bound = False
     if inspect.isclass(func):
         try:

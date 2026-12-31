@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from functools import partial
 from typing import Any
 
 import pytest
@@ -613,4 +614,25 @@ class TestHookspecDefaultArgumentValue:
         assert pm.hook.hello.call_extra([hello], {"arg": 1}) == [(1, "spec")]
         assert pm.hook.hello.call_extra([hello], {"arg": 2, "new_arg": "call"}) == [
             (2, "call")
+        ]
+
+    def test_call_extra_partial(self, pm: PluginManager) -> None:
+        """Test that call_extra forwards arguments to partial callbacks."""
+
+        class Api:
+            @hookspec
+            def event(self, value, extra="spec"):
+                pass
+
+        pm.add_hookspecs(Api)
+
+        def on_event(context, value, extra):
+            return context, value, extra
+
+        callback = partial(on_event, "demo")
+        assert pm.hook.event.call_extra([callback], {"value": 7}) == [
+            ("demo", 7, "spec")
+        ]
+        assert pm.hook.event.call_extra([callback], {"value": 8, "extra": "x"}) == [
+            ("demo", 8, "x")
         ]

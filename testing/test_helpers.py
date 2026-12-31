@@ -25,6 +25,18 @@ def test_varnames() -> None:
     assert varnames(B()) == (("z",), ())
 
 
+def test_varnames_partial() -> None:
+    from functools import partial
+
+    def f(context, value, extra="default"):
+        pass  # pragma: no cover
+
+    assert varnames(partial(f, "ctx")) == (("value",), ("extra",))
+    assert varnames(partial(f, context="ctx")) == (("value",), ("extra",))
+    assert varnames(partial(f, "ctx", "val")) == ((), ("extra",))
+    assert varnames(partial(partial(f, "ctx"), value=1)) == ((), ("extra",))
+
+
 def test_varnames_default() -> None:
     def f(x, y=3) -> None:
         pass
