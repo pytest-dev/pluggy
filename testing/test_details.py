@@ -300,6 +300,45 @@ def test_hookimpl_disallow_invalid_combination() -> None:
         decorator(any)
 
 
+def test_hookimpl_disallow_tryfirst_and_trylast() -> None:
+    decorator = hookimpl(tryfirst=True, trylast=True)
+    with pytest.raises(
+        ValueError, match="tryfirst=True and trylast=True.*mutually exclusive"
+    ):
+        decorator(any)
+
+
+def test_register_tryfirst_and_trylast_manual_opts() -> None:
+    # Options set manually bypass HookimplMarker, so registration must
+    # reject the combination as well instead of silently ignoring tryfirst.
+    class Spec:
+        @hookspec
+        def hook(self, arg: int) -> None:
+            pass  # pragma: no cover
+
+    def hook(arg: int) -> None:
+        pass  # pragma: no cover
+
+    opts = {"tryfirst": True, "trylast": True}
+    hook.example_impl = opts  # type: ignore[attr-defined]
+
+    class Plugin:
+        pass
+
+    Plugin.hook = staticmethod(hook)  # type: ignore[attr-defined]
+
+    pm = PluginManager("example")
+    pm.add_hookspecs(Spec)
+    plugin = Plugin()
+    with pytest.raises(
+        pluggy.PluginValidationError,
+        match="tryfirst=True and trylast=True.*mutually exclusive",
+    ) as excinfo:
+        pm.register(plugin)
+    assert excinfo.value.plugin is plugin
+    assert not pm.is_registered(plugin)
+
+
 def test_hook_nonspec_call(pm: PluginManager) -> None:
     class Plugin:
         @hookimpl
