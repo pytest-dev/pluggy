@@ -1,0 +1,1 @@
+A hook implementation marked with both ``tryfirst=True`` and ``trylast=True`` is now rejected instead of silently ignoring ``tryfirst`` and running near-last.
