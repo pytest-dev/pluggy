@@ -237,6 +237,17 @@ class PluginManager:
                     is_staticmethod=isinstance(found[0], staticmethod),
                 )
                 hook_name = hookimpl_opts.get("specname") or attr_name
+                # Validate spec-independent options here, not only in
+                # _verify_hook(): manually supplied options on a hook
+                # without a specification (e.g. an optional hook) never
+                # reach _verify_hook().
+                if hookimpl.tryfirst and hookimpl.trylast:
+                    raise PluginValidationError(
+                        hookimpl.plugin,
+                        f"Plugin {hookimpl.plugin_name!r} for hook {hook_name!r}\n"
+                        f"hookimpl definition: {_formatdef(hookimpl.function)}\n"
+                        "The tryfirst=True and trylast=True options are mutually exclusive",
+                    )
                 hook: HookCaller | None = getattr(self.hook, hook_name, None)
                 verified = False
                 if hook is not None and hook.has_spec():
@@ -487,14 +498,6 @@ class PluginManager:
                 f"Plugin {hookimpl.plugin_name!r} for hook {hook.name!r}\n"
                 f"hookimpl definition: {_formatdef(hookimpl.function)}\n"
                 "The wrapper=True and hookwrapper=True options are mutually exclusive",
-            )
-
-        if hookimpl.tryfirst and hookimpl.trylast:
-            raise PluginValidationError(
-                hookimpl.plugin,
-                f"Plugin {hookimpl.plugin_name!r} for hook {hook.name!r}\n"
-                f"hookimpl definition: {_formatdef(hookimpl.function)}\n"
-                "The tryfirst=True and trylast=True options are mutually exclusive",
             )
 
     def check_pending(self) -> None:
