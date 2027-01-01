@@ -244,7 +244,8 @@ class PluginManager:
                 if hookimpl.tryfirst and hookimpl.trylast:
                     raise PluginValidationError(
                         hookimpl.plugin,
-                        f"Plugin {hookimpl.plugin_name!r} for hook {hook_name!r}\n"
+                        f"Plugin {hookimpl.plugin_name!r} "
+                        f"for hook {hook_name!r}\n"
                         f"hookimpl definition: {_formatdef(hookimpl.function)}\n"
                         "The tryfirst=True and trylast=True options are mutually exclusive",
                     )
