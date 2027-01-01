@@ -339,6 +339,32 @@ def test_register_tryfirst_and_trylast_manual_opts() -> None:
     assert not pm.is_registered(plugin)
 
 
+def test_register_tryfirst_and_trylast_optional_hook_without_spec() -> None:
+    # Without a hookspec, _verify_hook() never runs, so registration itself
+    # must reject manually supplied tryfirst+trylast options even when the
+    # hook is optional (check_pending() would otherwise pass).
+    def hook() -> None:
+        pass  # pragma: no cover
+
+    opts = {"tryfirst": True, "trylast": True, "optionalhook": True}
+    hook.example_impl = opts  # type: ignore[attr-defined]
+
+    class Plugin:
+        pass
+
+    Plugin.hook = staticmethod(hook)  # type: ignore[attr-defined]
+
+    pm = PluginManager("example")
+    plugin = Plugin()
+    with pytest.raises(
+        pluggy.PluginValidationError,
+        match="tryfirst=True and trylast=True.*mutually exclusive",
+    ) as excinfo:
+        pm.register(plugin)
+    assert excinfo.value.plugin is plugin
+    assert not pm.is_registered(plugin)
+
+
 def test_hook_nonspec_call(pm: PluginManager) -> None:
     class Plugin:
         @hookimpl
